@@ -127,6 +127,18 @@ function createSpellLink(spell) {
   return link;
 }
 
+export function getSpellAttackLabel(spells, fallback) {
+  const attackBonuses = new Set();
+  for (const spell of spells) {
+    const activities = spell.system.activities?.getByType?.("attack") ?? [];
+    for (const activity of activities) {
+      if (activity.labels?.toHit) attackBonuses.add(activity.labels.toHit);
+    }
+  }
+  if (!attackBonuses.size) return formatBonus(fallback);
+  return attackBonuses.size === 1 ? attackBonuses.values().next().value : "varies by spell";
+}
+
 export function getSpellUsesLabel(spell) {
   return spell.system.uses?.label ?? "";
 }
