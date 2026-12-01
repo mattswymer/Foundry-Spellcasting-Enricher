@@ -253,7 +253,7 @@ function getLinkedCastActivityData(actor, spell) {
   const matches = [];
   for (const item of getCollectionValues(actor.items)) {
     for (const activity of getActivities(item)) {
-      if (activity.type !== "cast" || activity.spell?.uuid !== spell.uuid) continue;
+      if (activity.type !== "cast" || !isCastActivityForSpell(item, activity, spell)) continue;
       const uses = activity.uses ?? {};
       const max = Number(uses.max);
       const hasMax = Number.isFinite(max) && max > 0;
@@ -287,6 +287,18 @@ function getLinkedCastActivityData(actor, spell) {
     }
   }
   return matches;
+}
+
+function isCastActivityForSpell(ownerItem, activity, spell) {
+  // Actor exports preserve dnd5e's relative cachedFor link, while the Cast activity's
+  // spell UUID can still point at the source Actor ID from before import.
+  if (activity.spell?.uuid === spell.uuid) return true;
+  const cachedFor = spell.flags?.dnd5e?.cachedFor
+    ?? spell._source?.flags?.dnd5e?.cachedFor;
+  if (!cachedFor || !ownerItem?.id) return false;
+  const activityId = activity.id ?? activity._id;
+  if (!activityId) return false;
+  return cachedFor.endsWith(`.Item.${ownerItem.id}.Activity.${activityId}`);
 }
 
 function getCastActivitySpellFrequency(actor, spell) {
