@@ -5,6 +5,11 @@ let initCallback;
 globalThis.Hooks = { once(event, callback) { if (event === "init") initCallback = callback; } };
 globalThis.Actor = class Actor {};
 globalThis.Item = class Item {};
+globalThis.TextEditor = { enrichHTML: async (content, options) => {
+  assert.ok(content.startsWith("[[/item Actor."));
+  assert.ok(options.relativeTo);
+  return '<a class="dnd5e-item-enricher">Spell</a>';
+} };
 globalThis.CONFIG = {
   DND5E: {
     abilities: {
@@ -161,7 +166,7 @@ test("uses dnd5e's prepared class spell attack and save values", () => {
   assert.equal(profile.saveDC, 17);
 });
 
-test("groups innate and at-will spells by frequency rather than spell level", () => {
+test("groups innate and at-will spells by frequency rather than spell level", async () => {
   assert.equal(getSpellFrequencyLabel({ system: { level: 1, uses: {} } }), "At Will");
   assert.equal(getSpellFrequencyLabel({ system: { level: 2, uses: { label: "1/Day" } } }), "1/Day");
 
@@ -184,7 +189,7 @@ test("groups innate and at-will spells by frequency rather than spell level", ()
     }
   };
 
-  const block = renderSpellcastingBlock(actor);
+  const block = await renderSpellcastingBlock(actor);
   const paragraphs = collectElements(block, element => element.tagName === "p");
   const allText = node => {
     if (node?.nodeType === "text") return node.textContent;
@@ -258,7 +263,15 @@ class MockElement {
 }
 globalThis.document = {
   createElement: tagName => new MockElement(tagName),
-  createTextNode: text => ({ nodeType: "text", textContent: text })
+  createTextNode: text => ({ nodeType: "text", textContent: text }),
+  createRange: () => ({ createContextualFragment: html => {
+    const fragment = new MockElement("#fragment");
+    const anchor = new MockElement("a");
+    anchor.classList.add("dnd5e-item-enricher");
+    anchor.textContent = "Spell";
+    fragment.append(anchor);
+    return fragment;
+  } })
 };
 
 function collectElements(node, predicate, found = []) {
@@ -267,7 +280,7 @@ function collectElements(node, predicate, found = []) {
   return found;
 }
 
-test("renders sorted spell levels, clickable Item links, slot counts, and limited-use labels", () => {
+test("renders sorted spell levels, clickable Item links, slot counts, and limited-use labels", async () => {
   const actor = {
     name: "Arcanist",
     items: [
@@ -304,7 +317,7 @@ test("renders sorted spell levels, clickable Item links, slot counts, and limite
     }
   };
 
-  const block = renderSpellcastingBlock(actor);
+  const block = await renderSpellcastingBlock(actor);
   const links = collectElements(block, element => element.tagName === "a");
   assert.deepEqual(links.map(link => link.textContent), ["Fire Bolt", "Mage Armor", "Shield"]);
   assert.deepEqual(links.map(link => link.dataset.uuid), [
@@ -312,7 +325,7 @@ test("renders sorted spell levels, clickable Item links, slot counts, and limite
     "Actor.test.Item.armor",
     "Actor.test.Item.shield"
   ]);
-  assert.ok(links.every(link => link.classes.includes("content-link") && link.dataset.type === "Item"));
+  assert.ok(links.every(link => link.classes.includes("dnd5e-item-enricher")));
 
   const textContent = node => {
     if (node?.nodeType === "text") return node.textContent;
@@ -367,7 +380,7 @@ test("resolves an Item's parent Actor as implicit enrichment context", async () 
 });
 
 
-test("keeps separate class profiles while using the unified statblock format", () => {
+test("keeps separate class profiles while using the unified statblock format", async () => {
   const makeSpell = (name, classIdentifier, method) => ({
     type: "spell",
     name,
@@ -392,7 +405,7 @@ test("keeps separate class profiles while using the unified statblock format", (
     }
   };
 
-  const block = renderSpellcastingBlock(actor);
+  const block = await renderSpellcastingBlock(actor);
   const profiles = collectElements(
     block,
     element => element.tagName === "div" && element.classes.includes("spellcasting-enricher__profile")
@@ -437,10 +450,10 @@ test("omits malformed or empty prepared spell slot data", () => {
 });
 
 
-test("combined format puts innate at-will spells in Cantrips and appends limited-use counts", () => {
+test("combined format puts innate at-will spells in Cantrips and appends limited-use counts", async () => {
   const makeSpell = (name, level, method, uses = {}, labels = []) => ({type: "spell", name, uuid: "Actor.a.Item." + name, system: {level, method, classIdentifier: "wizard", uses, activities: labels.map(label => ({name: label, uses: {label}}))}});
   const actor = {name: "Archmage", items: [makeSpell("Detect Magic", 1, "innate"), makeSpell("Disguise Self", 1, "atwill"), makeSpell("Fire Bolt", 0, "spell"), makeSpell("Identify", 1, "spell"), makeSpell("Fly", 3, "innate", {label: "2/Day Each", max: 2}, ["level 7 version"])], spellcastingClasses: {wizard: {name: "Wizard", system: {spellcasting: {ability: "int", attack: 9, save: 17}}}}, system: {attributes: {prof: 4}, abilities: {int: {mod: 5}}, spells: {spell1: {value: 4, max: 4}}}};
-  const block = renderSpellcastingBlock(actor);
+  const block = await renderSpellcastingBlock(actor);
   const textOf = node => node?.nodeType === "text" ? node.textContent : (node?.textContent ?? "") + (node?.children ?? []).map(textOf).join("");
   const lines = collectElements(block, element => element.tagName === "p").map(textOf);
   assert.equal(lines[0], "The Archmage casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 17, +9 to hit):");
@@ -450,9 +463,9 @@ test("combined format puts innate at-will spells in Cantrips and appends limited
   assert.ok(!lines.some(line => /Innate Spellcasting|At-Will Spellcasting/.test(line)));
 });
 
-test("innate-only spells use frequency groups without separate headings", () => {
+test("innate-only spells use frequency groups without separate headings", async () => {
   const actor = {name: "Archmage", items: [{type: "spell", name: "Detect Magic", uuid: "Actor.a.Item.dm", system: {level: 1, method: "innate", uses: {}, activities: []}}, {type: "spell", name: "Fly", uuid: "Actor.a.Item.fly", system: {level: 3, method: "innate", uses: {label: "2/Day Each", max: 2}, activities: []}}], system: {attributes: {prof: 4}, abilities: {int: {mod: 5}}, spells: {}}};
-  const block = renderSpellcastingBlock(actor);
+  const block = await renderSpellcastingBlock(actor);
   const textOf = node => node?.nodeType === "text" ? node.textContent : (node?.textContent ?? "") + (node?.children ?? []).map(textOf).join("");
   const lines = collectElements(block, element => element.tagName === "p").map(textOf);
   assert.ok(lines.includes("At Will: Detect Magic"));
@@ -461,13 +474,13 @@ test("innate-only spells use frequency groups without separate headings", () => 
 });
 
 
-test("reads limited-use labels from Cast activities on other Actor items", () => {
+test("reads limited-use labels from Cast activities on other Actor items", async () => {
   const spell = { type: "spell", name: "Fireball", uuid: "Actor.lysanthir.Item.fireball", system: { level: 3, method: "spell", uses: {}, activities: [] } };
   const castActivity = { type: "cast", spell: { uuid: spell.uuid }, uses: { max: 2, value: 2, label: "2/Day" } };
   const feature = { type: "feat", name: "Innate Spellcasting", system: { activities: new Map([["cast1", castActivity]]) } };
   const actor = { items: [spell, feature] };
   assert.deepEqual(getSpellUsesLabels(spell, actor), ["2/Day"]);
-  const block = renderSpellcastingBlock({ ...actor, name: "Lysanthir bry'Vaerias", spellcastingAbility: "cha", system: { attributes: { prof: 6 }, abilities: { cha: { mod: 5 } }, spells: {} } });
+  const block = await renderSpellcastingBlock({ ...actor, name: "Lysanthir bry'Vaerias", spellcastingAbility: "cha", system: { attributes: { prof: 6 }, abilities: { cha: { mod: 5 } }, spells: {} } });
   const textOf = node => node?.nodeType === "text" ? node.textContent : (node?.textContent ?? "") + (node?.children ?? []).map(textOf).join("");
   assert.ok(textOf(block).includes("2/Day: Fireball (2)"));
 });
@@ -476,7 +489,7 @@ test("reads activity labels from Map values rather than Map entry tuples", () =>
   const spell = { system: { uses: {}, activities: new Map([["activity1", { uses: { label: "1/Day" } }], ["activity2", { uses: { label: "Recharge 5–6" } }]]) } };
   assert.deepEqual(getSpellUsesLabels(spell), ["1/Day", "Recharge 5–6"]);
 });
-test("groups linked Cast activity spells by frequency and shows remaining castings", () => {
+test("groups linked Cast activity spells by frequency and shows remaining castings", async () => {
   const makeSpell = (name, level) => ({
     type: "spell",
     name,
@@ -511,7 +524,7 @@ test("groups linked Cast activity spells by frequency and shows remaining castin
       spells: {}
     }
   };
-  const block = renderSpellcastingBlock(actor);
+  const block = await renderSpellcastingBlock(actor);
   const textOf = node => node?.nodeType === "text"
     ? node.textContent
     : (node?.textContent ?? "") + (node?.children ?? []).map(textOf).join("");
@@ -522,7 +535,7 @@ test("groups linked Cast activity spells by frequency and shows remaining castin
   assert.ok(!lines.some(line => /1st level|5th level/.test(line)));
 });
 
-test("calculates remaining activity castings after uses have been spent", () => {
+test("calculates remaining activity castings after uses have been spent", async () => {
   const spell = { type: "spell", name: "Command", uuid: "Actor.test.Item.command", system: { level: 1, method: "spell", uses: {}, activities: [] } };
   const feature = { type: "feat", system: { activities: new Map([["command", {
     type: "cast",
@@ -530,13 +543,13 @@ test("calculates remaining activity castings after uses have been spent", () => 
     uses: { max: "3", spent: 2, recovery: [{ period: "day", type: "recoverAll" }] }
   }]]) } };
   const actor = { name: "Test", items: [spell, feature], system: { attributes: { prof: 2 }, abilities: { int: { mod: 0 } }, spells: {} } };
-  const block = renderSpellcastingBlock(actor);
+  const block = await renderSpellcastingBlock(actor);
   const textOf = node => node?.nodeType === "text" ? node.textContent : (node?.textContent ?? "") + (node?.children ?? []).map(textOf).join("");
   assert.ok(textOf(block).includes("3/Day: Command (1)"));
 });
 
 
-test("matches imported spell Items through dnd5e cachedFor when Cast UUIDs still reference the source Actor", () => {
+test("matches imported spell Items through dnd5e cachedFor when Cast UUIDs still reference the source Actor", async () => {
   const featureId = "7oZE1ULKKG7iV0tD";
   const charmActivityId = "6bPUhSbPvk3g49no";
   const commandActivityId = "KoDDQpxc6ZGY8MBG";
@@ -574,7 +587,7 @@ test("matches imported spell Items through dnd5e cachedFor when Cast UUIDs still
     items: [charm, command, dominate, feature],
     system: { attributes: { prof: 2 }, abilities: { int: { mod: 0 } }, spells: {} }
   };
-  const block = renderSpellcastingBlock(actor);
+  const block = await renderSpellcastingBlock(actor);
   const textOf = node => node?.nodeType === "text"
     ? node.textContent
     : (node?.textContent ?? "") + (node?.children ?? []).map(textOf).join("");
@@ -583,4 +596,21 @@ test("matches imported spell Items through dnd5e cachedFor when Cast UUIDs still
   assert.ok(lines.includes("3/Day: Command (3)"));
   assert.ok(lines.includes("1/Day: Dominate Person (1)"));
   assert.ok(!lines.some(line => /1st level|5th level/.test(line)));
+});
+
+
+test("uses the dnd5e item-use enricher so clicking a spell casts it instead of opening its sheet", async () => {
+  let requested;
+  globalThis.TextEditor.enrichHTML = async (content, options) => {
+    requested = { content, options };
+    return '<a class="dnd5e-item-enricher">Magic Missile</a>';
+  };
+  const spell = {type:"spell",name:"Magic Missile",uuid:"Actor.test.Item.magic",system:{level:1,method:"spell",activities:[]}};
+  const actor = {name:"Test",items:[spell],system:{attributes:{prof:2},abilities:{int:{mod:0}},spells:{}}};
+  const block = await renderSpellcastingBlock(actor);
+  assert.equal(requested.content, "[[/item Actor.test.Item.magic]]");
+  assert.equal(requested.options.relativeTo, actor);
+  const links = collectElements(block, element => element.tagName === "a");
+  assert.equal(links.length, 1);
+  assert.ok(links[0].classes.includes("dnd5e-item-enricher"));
 });
