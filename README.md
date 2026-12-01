@@ -31,7 +31,7 @@ The implicit form uses the Actor supplied by Foundry's enrichment context. The e
 ## Current functionality
 
 - Reads spell Items directly from the Actor.
-- Uses one consistent statblock format: an introductory sentence with the Actor's name and spellcasting statistics; slot-based spells grouped by level with remaining/maximum slot counts; innate-only spells grouped by frequency. When an Actor has both, innate at-will spells are included with Cantrips and limited-use innate spells appear in frequency groups after the slot-based spells.
+- Uses one consistent statblock format: an introductory sentence with the Actor's name and spellcasting statistics; slot-based spells grouped by level with remaining/maximum slot counts; innate-only spells grouped by frequency. When an Actor has both, innate at-will spells are included with Cantrips and limited-use innate spells appear in frequency groups after the slot-based spells. Limited-use Cast activities on other Actor items are matched to their referenced spell Items.
 - Displays dnd5e's own limited-use statblock labels for spells, such as `1/Day` or `Recharge 5–6`, when those labels are defined on the spell Item.
 - Creates clickable Foundry Item links for each spell.
 - Uses spell-specific or class-specific spellcasting abilities when available.
