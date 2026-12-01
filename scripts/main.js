@@ -44,58 +44,73 @@ export function renderSpellcastingBlock(actor) {
 
   const block = document.createElement("section");
   block.classList.add("spellcasting-enricher", "dnd5e2");
-  const profiles = new Map();
+  const abilityProfiles = new Map();
   const displayedSlotPools = new Set();
 
   for (const spell of spells) {
     const profile = getSpellcastingProfile(actor, spell);
-    const key = [profile.classIdentifier, profile.ability, profile.method].join("|");
-    if (!profiles.has(key)) profiles.set(key, { ...profile, spells: [] });
-    profiles.get(key).spells.push(spell);
+    const abilityKey = [profile.classIdentifier, profile.ability].join("|");
+    const methodKey = profile.method || "spell";
+    if (!abilityProfiles.has(abilityKey)) {
+      abilityProfiles.set(abilityKey, { ...profile, methods: new Map() });
+    }
+    const abilityProfile = abilityProfiles.get(abilityKey);
+    if (!abilityProfile.methods.has(methodKey)) {
+      abilityProfile.methods.set(methodKey, { ...profile, spells: [] });
+    }
+    abilityProfile.methods.get(methodKey).spells.push(spell);
   }
 
-  for (const profile of profiles.values()) {
+  for (const abilityProfile of abilityProfiles.values()) {
     const section = document.createElement("div");
     section.classList.add("spellcasting-enricher__profile");
     const intro = document.createElement("p");
-    const headingText = getSpellcastingHeading(profile.method);
-    if (headingText) {
-      const heading = document.createElement("strong");
-      heading.textContent = headingText;
-      intro.append(heading, document.createTextNode(" "));
-    }
     intro.append(document.createTextNode(
-      `The ${profile.className || actor.name}'s spellcasting ability is ${profile.abilityLabel} ` +
-      `(spell save DC ${profile.saveDC}, ${getSpellAttackLabel(profile.spells, profile.attack)} to hit with spell attacks).`
+      `The ${abilityProfile.className || actor.name}'s spellcasting ability is ${abilityProfile.abilityLabel} ` +
+      `(spell save DC ${abilityProfile.saveDC}, ${getSpellAttackLabel(
+        [...abilityProfile.methods.values()].flatMap(profile => profile.spells),
+        abilityProfile.attack
+      )} to hit with spell attacks).`
     ));
     section.append(intro);
 
-    const groups = new Map();
-    for (const spell of profile.spells) {
-      const level = Number(spell.system.level ?? 0);
-      if (!groups.has(level)) groups.set(level, []);
-      groups.get(level).push(spell);
-    }
-    for (const [level, entries] of groups) {
-      const line = document.createElement("p");
-      const label = document.createElement("strong");
-      if (level === 0) label.textContent = "Cantrips (at will): ";
-      else {
-        const slotPoolKey = `${profile.method}|${level}`;
-        const slotLabel = displayedSlotPools.has(slotPoolKey)
-          ? ""
-          : getSlotLabel(actor, level, profile.method);
-        if (slotLabel) displayedSlotPools.add(slotPoolKey);
-        label.textContent = `${ordinal(level)} level${slotLabel}: `;
+    for (const profile of abilityProfile.methods.values()) {
+      const headingText = getSpellcastingHeading(profile.method);
+      if (headingText) {
+        const methodHeading = document.createElement("p");
+        const heading = document.createElement("strong");
+        heading.textContent = headingText;
+        methodHeading.append(heading);
+        section.append(methodHeading);
       }
-      line.append(label);
-      entries.forEach((spell, index) => {
-        if (index) line.append(document.createTextNode(", "));
-        line.append(createSpellLink(spell));
-        const usesLabels = getSpellUsesLabels(spell);
-        if (usesLabels.length) line.append(document.createTextNode(` (${usesLabels.join("; ")})`));
-      });
-      section.append(line);
+
+      const groups = new Map();
+      for (const spell of profile.spells) {
+        const level = Number(spell.system.level ?? 0);
+        if (!groups.has(level)) groups.set(level, []);
+        groups.get(level).push(spell);
+      }
+      for (const [level, entries] of groups) {
+        const line = document.createElement("p");
+        const label = document.createElement("strong");
+        if (level === 0) label.textContent = "Cantrips (at will): ";
+        else {
+          const slotPoolKey = `${profile.method}|${level}`;
+          const slotLabel = displayedSlotPools.has(slotPoolKey)
+            ? ""
+            : getSlotLabel(actor, level, profile.method);
+          if (slotLabel) displayedSlotPools.add(slotPoolKey);
+          label.textContent = `${ordinal(level)} level${slotLabel}: `;
+        }
+        line.append(label);
+        entries.forEach((spell, index) => {
+          if (index) line.append(document.createTextNode(", "));
+          line.append(createSpellLink(spell));
+          const usesLabels = getSpellUsesLabels(spell);
+          if (usesLabels.length) line.append(document.createTextNode(` (${usesLabels.join("; ")})`));
+        });
+        section.append(line);
+      }
     }
     block.append(section);
   }
