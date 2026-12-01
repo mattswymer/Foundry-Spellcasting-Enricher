@@ -262,8 +262,10 @@ globalThis.TextEditor = {
   requestedLinks: [],
   async enrichHTML(content, options) {
     this.requestedLinks.push({ content, options });
-    const match = content.match(/^\\[\\[\\/item ([^\\]]+)\\]\\]\\{([^}]*)\\}$/);
-    return `<a class="content-link" data-uuid="${match?.[1] ?? ""}">${match?.[2] ?? ""}</a>`;
+    const close = content.indexOf("]]{");
+    const uuid = content.slice(8, close);
+    const label = content.slice(close + 3, -1);
+    return `<a class="content-link" data-uuid="${uuid}">${label}</a>`;
   }
 };
 globalThis.document = {
@@ -273,11 +275,13 @@ globalThis.document = {
     createContextualFragment(html) {
       const fragment = new MockElement("#fragment");
       const match = html.match(/data-uuid="([^"]*)"/);
-      const label = html.match(/>([^<]*)<\\/a>/);
+      const labelStart = html.indexOf(">") + 1;
+      const labelEnd = html.indexOf("</a>", labelStart);
+      const label = html.slice(labelStart, labelEnd);
       const anchor = new MockElement("a");
       anchor.classList.add("content-link");
       anchor.dataset.uuid = match?.[1] ?? "";
-      anchor.textContent = label?.[1] ?? "";
+      anchor.textContent = label;
       fragment.append(anchor);
       return fragment;
     }
