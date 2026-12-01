@@ -58,7 +58,7 @@ export function renderSpellcastingBlock(actor) {
     section.classList.add("spellcasting-enricher__profile");
     const intro = document.createElement("p");
     intro.append(document.createTextNode(
-      `The ${profile.className || actor.name} casts one of the following spells, using ${profile.abilityLabel} as the spellcasting ability (spell save DC ${profile.saveDC}, ${getSpellAttackLabel(profile.spells, profile.attack)} to hit):`
+      `The ${actor.name} casts one of the following spells, using ${profile.abilityLabel} as the spellcasting ability (spell save DC ${profile.saveDC}, ${getSpellAttackLabel(profile.spells, profile.attack)} to hit):`
     ));
     section.append(intro);
 
