@@ -228,8 +228,7 @@ export function getSpellUsesLabels(spell) {
   for (const activity of spell.system.activities ?? []) {
     const label = activity.uses?.label;
     if (!label) continue;
-    const activityLabel = activity.name ? `${activity.name}: ${label}` : label;
-    labels.add(activityLabel);
+    labels.add(label);
   }
   return [...labels];
 }
