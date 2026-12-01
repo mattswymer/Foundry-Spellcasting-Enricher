@@ -19,7 +19,7 @@ async function enrichSpellcasting(match, options = {}) {
   return renderSpellcastingBlock(actor);
 }
 
-async function resolveActor(config, relativeTo) {
+export async function resolveActor(config, relativeTo) {
   const target = config?.trim();
   if (target) {
     const uuid = target.startsWith("@") ? target.slice(1) : target;
@@ -94,7 +94,7 @@ function renderSpellcastingBlock(actor) {
   return block;
 }
 
-function getSpellcastingProfile(actor, spell) {
+export function getSpellcastingProfile(actor, spell) {
   const classIdentifier = spell.system.classIdentifier
     || spell.system.sourceItem?.split(":").slice(1).join(":") || "";
   const spellcastingClass = classIdentifier ? actor.spellcastingClasses?.[classIdentifier] : null;
@@ -123,11 +123,11 @@ function createSpellLink(spell) {
   return link;
 }
 
-function formatBonus(value) {
+export function formatBonus(value) {
   return value >= 0 ? `+${value}` : String(value);
 }
 
-function ordinal(value) {
+export function ordinal(value) {
   const suffix = value % 100 >= 11 && value % 100 <= 13
     ? "th"
     : ({ 1: "st", 2: "nd", 3: "rd" }[value % 10] ?? "th");
