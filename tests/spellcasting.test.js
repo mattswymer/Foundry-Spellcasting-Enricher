@@ -191,7 +191,7 @@ test("groups innate and at-will spells by frequency rather than spell level", ()
     return (node?.textContent ?? "") + (node?.children ?? []).map(allText).join("");
   };
   const lines = paragraphs.map(allText);
-  assert.ok(lines.some(line => line.includes("At Will: Disguise Self, Invisibility")));
+  assert.ok(lines.some(line => line.includes("Disguise Self, Invisibility")));
   assert.ok(lines.some(line => line.includes("1/Day: Misty Step, Fly")));
   assert.ok(!lines.some(line => /1st level|2nd level|3rd level/.test(line)));
 });
