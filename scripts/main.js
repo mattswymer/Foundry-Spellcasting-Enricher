@@ -174,7 +174,7 @@ function appendSpellEntries(line, entries, suppressItemUses = false, showUseCoun
       .filter(label => !suppressItemUses || label !== spell.system.uses?.label);
     const linkedCastData = getLinkedCastActivityData(actor, spell);
     const linkedCastLabels = linkedCastData
-      .filter(entry => entry.frequency && !(showUseCount && entry.max > 0))
+      .filter(entry => entry.frequency && !showUseCount)
       .map(entry => entry.frequency);
     const labels = [...new Set([...activityLabels, ...linkedCastLabels])];
     if (labels.length) {
