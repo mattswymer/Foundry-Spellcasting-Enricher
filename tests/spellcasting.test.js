@@ -459,3 +459,20 @@ test("innate-only spells use frequency groups without separate headings", () => 
   assert.ok(lines.includes("2/Day Each: Fly(2)"));
   assert.ok(!lines.some(line => /Cantrips|Innate Spellcasting/.test(line)));
 });
+
+
+test("reads limited-use labels from Cast activities on other Actor items", () => {
+  const spell = { type: "spell", name: "Fireball", uuid: "Actor.lysanthir.Item.fireball", system: { level: 3, method: "spell", uses: {}, activities: [] } };
+  const castActivity = { type: "cast", spell: { uuid: spell.uuid }, uses: { max: 2, value: 2, label: "2/Day" } };
+  const feature = { type: "feat", name: "Innate Spellcasting", system: { activities: new Map([["cast1", castActivity]]) } };
+  const actor = { items: [spell, feature] };
+  assert.deepEqual(getSpellUsesLabels(spell, actor), ["2/Day"]);
+  const block = renderSpellcastingBlock({ ...actor, name: "Lysanthir bry'Vaerias", spellcastingAbility: "cha", system: { attributes: { prof: 6 }, abilities: { cha: { mod: 5 } }, spells: {} } });
+  const textOf = node => node?.nodeType === "text" ? node.textContent : (node?.textContent ?? "") + (node?.children ?? []).map(textOf).join("");
+  assert.match(textOf(block), /Fireball \\(2\\/Day\\)/);
+});
+
+test("reads activity labels from Map values rather than Map entry tuples", () => {
+  const spell = { system: { uses: {}, activities: new Map([["activity1", { uses: { label: "1/Day" } }], ["activity2", { uses: { label: "Recharge 5–6" } }]]) } };
+  assert.deepEqual(getSpellUsesLabels(spell), ["1/Day", "Recharge 5–6"]);
+});
