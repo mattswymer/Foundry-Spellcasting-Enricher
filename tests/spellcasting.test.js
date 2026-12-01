@@ -367,7 +367,7 @@ test("resolves an Item's parent Actor as implicit enrichment context", async () 
 });
 
 
-test("keeps separate class and spellcasting-method profiles in the rendered block", () => {
+test("keeps separate class profiles while using the unified statblock format", () => {
   const makeSpell = (name, classIdentifier, method) => ({
     type: "spell",
     name,
@@ -411,7 +411,7 @@ test("keeps separate class and spellcasting-method profiles in the rendered bloc
   assert.equal((renderedText.match(/spell save DC/g) ?? []).length, 2);
   assert.match(renderedText, /Shield/);
   assert.match(renderedText, /Detect Magic/);
-  assert.equal((renderedText.match(/2\/3 slots/g) ?? []).length, 1);
+  assert.equal((renderedText.match(/2\/3 slots/g) ?? []).length, 2);
 });
 
 
