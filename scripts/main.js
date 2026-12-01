@@ -5,7 +5,7 @@ Hooks.once("init", () => {
   CONFIG.TextEditor.enrichers ??= [];
   CONFIG.TextEditor.enrichers.push({
     id: ENRICHER_ID,
-    pattern: /\\[\\[\\/spellcasting(?:\\s+(?<config>[^\\]]+))?\\]\\]/gi,
+    pattern: /\[\[\/spellcasting(?:\s+(?<config>[^\]]+))?\]\]/gi,
     enricher: enrichSpellcasting
   });
 });
