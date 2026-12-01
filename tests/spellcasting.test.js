@@ -443,7 +443,7 @@ test("combined format puts innate at-will spells in Cantrips and appends limited
   const block = renderSpellcastingBlock(actor);
   const textOf = node => node?.nodeType === "text" ? node.textContent : (node?.textContent ?? "") + (node?.children ?? []).map(textOf).join("");
   const lines = collectElements(block, element => element.tagName === "p").map(textOf);
-  assert.match(lines[0], /^The Archmage casts one of the following spells, using Intelligence as the spellcasting ability \\(spell save DC 17, \\+9 to hit\\):$/);
+  assert.equal(lines[0], "The Archmage casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 17, +9 to hit):");
   assert.ok(lines.some(line => line.startsWith("Cantrips (at will):") && line.includes("Detect Magic") && line.includes("Disguise Self")));
   assert.ok(lines.some(line => line.startsWith("1st level (4/4 slots):") && line.includes("Identify")));
   assert.ok(lines.some(line => line.startsWith("2/Day Each:") && line.includes("Fly (level 7 version)(2)")));
