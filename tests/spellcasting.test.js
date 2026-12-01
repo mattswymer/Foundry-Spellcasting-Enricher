@@ -339,7 +339,7 @@ test("renders sorted spell levels, clickable Item links, slot counts, and limite
     "Actor.test.Item.armor",
     "Actor.test.Item.shield"
   ]);
-  assert.ok(links.every(link => link.classes.includes("spellcasting-enricher__spell-link")));
+  assert.ok(links.every(link => link.classes.includes("content-link")));
 
   const textContent = node => {
     if (node?.nodeType === "text") return node.textContent;
@@ -615,7 +615,7 @@ test("matches imported spell Items through dnd5e cachedFor when Cast UUIDs still
 
 test("creates a native item link targeting the linked Cast activity", async () => {
   TextEditor.requestedLinks = [];
-  const spell = {type:"spell",name:"Command",uuid:"Actor.nyUlZD97z4JLT9I0.Item.lJQczjBiQalLdp6C",system:{level:1,method:"spell",activities:[]}};
+  const spell = {type:"spell",name:"Command",uuid:"Actor.nyUlZD97z4JLT9I0.Item.lJQczjBiQalLdp6C",flags:{dnd5e:{cachedFor:"Actor.source.Item.7oZE1ULKKG7iV0tD.Activity.KoDDQpxc6ZGY8MBG"}},system:{level:1,method:"spell",activities:[]}};
   const activity = {id:"KoDDQpxc6ZGY8MBG",type:"cast",spell:{uuid:"Actor.source.Item.command"},uses:{max:"3"}};
   const feature = {type:"feat",id:"7oZE1ULKKG7iV0tD",uuid:"Actor.nyUlZD97z4JLT9I0.Item.7oZE1ULKKG7iV0tD",system:{activities:new Map([[activity.id,activity]])}};
   const actor = {name:"Test",uuid:"Actor.nyUlZD97z4JLT9I0",items:[spell,feature],system:{attributes:{prof:2},abilities:{int:{mod:0}},spells:{}}};
