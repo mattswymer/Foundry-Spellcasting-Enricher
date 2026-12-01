@@ -21,7 +21,7 @@ The implicit form uses the Actor supplied by Foundry's enrichment context. The e
 ## Current functionality
 
 - Reads spell Items directly from the Actor.
-- Groups spells by level and separates profiles by class, spellcasting ability, and spellcasting method.
+- Groups spells by level and separates profiles by class, spellcasting ability, and spellcasting method. Spellcasting ability, save DC, and attack details appear once per class/ability profile rather than repeating for innate and standard spell-slot casting.
 - Gives innate, at-will, pact-magic, and ritual spellcasting distinct headings.
 - Displays dnd5e's own limited-use statblock labels for spells, such as `1/Day` or `Recharge 5–6`, when those labels are defined on the spell Item.
 - Creates clickable Foundry Item links for each spell.
@@ -35,13 +35,13 @@ The implicit form uses the Actor supplied by Foundry's enrichment context. The e
 - Spell Item-level and activity-level limited-use labels are rendered when dnd5e prepares a statblock label. Activity-level labels include the activity name when available.
 - Spell attack bonuses use dnd5e's prepared attack-activity labels when available, including applicable roll modifications. If a spell has no attack activity label, the enricher uses dnd5e's prepared ability attack value when available, falling back to proficiency plus the relevant ability modifier and applicable prepared bonuses.
 - Spell slots are read from the Actor's prepared slot data. Pact slots are shown separately; ordinary shared multiclass slot pools are shown once rather than repeated under each class, and are not attributed to individual classes.
-- The module has not yet been tested in a live Foundry client. Automated Node regression tests are included and run through GitHub Actions when Actions are enabled for the repository.
+- Initial live testing has been completed in Foundry VTT 14.369 with dnd5e 6.1.2. Automated Node regression tests are included and run through GitHub Actions.
 
 ## Compatibility target
 
 - Foundry VTT 14
 - dnd5e 6.0.6 or later
 
-The enricher callback and context handling follow the Foundry V14 TextEditor API. The dnd5e class and spell data paths were checked against the `release-6.0.6` source.
+The enricher callback and context handling follow the Foundry V14 TextEditor API. The dnd5e class and spell data paths were checked against the `release-6.0.6` source, and the module has also been exercised in a live dnd5e 6.1.2 world.
 
 This is an early development build, not a release-ready installation.
