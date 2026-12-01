@@ -17,6 +17,7 @@ globalThis.CONFIG = {
 const {
   formatBonus,
   getSpellcastingProfile,
+  getSpellcastingHeading,
   getSlotLabel,
   getSpellAttackLabel,
   getSpellUsesLabel,
@@ -195,4 +196,12 @@ test("shows pact slots only at the pact slot level", () => {
   };
   assert.equal(getSlotLabel(actor, 3, "pact"), " (2/2 pact slots)");
   assert.equal(getSlotLabel(actor, 2, "pact"), "");
+});
+
+test("uses distinct headings for innate, at-will, pact, and ritual methods", () => {
+  assert.equal(getSpellcastingHeading("innate"), "Innate Spellcasting.");
+  assert.equal(getSpellcastingHeading("atwill"), "At-Will Spellcasting.");
+  assert.equal(getSpellcastingHeading("pact"), "Pact Magic.");
+  assert.equal(getSpellcastingHeading("ritual"), "Ritual Spellcasting.");
+  assert.equal(getSpellcastingHeading("spell"), "Spellcasting.");
 });
