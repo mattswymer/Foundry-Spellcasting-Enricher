@@ -78,10 +78,7 @@ function renderSpellcastingBlock(actor) {
       const label = document.createElement("strong");
       if (level === 0) label.textContent = "Cantrips (at will): ";
       else {
-        const slotData = actor.system.spells?.[`spell${level}`];
-        const slotMaximum = Number(slotData?.max ?? 0);
-        const slotsAvailable = Number(slotData?.value ?? slotMaximum);
-        const slotLabel = slotMaximum > 0 ? ` (${slotsAvailable}/${slotMaximum} slots)` : "";
+        const slotLabel = getSlotLabel(actor, level, profile.method);
         label.textContent = `${ordinal(level)} level${slotLabel}: `;
       }
       line.append(label);
@@ -147,6 +144,19 @@ export function getSpellAttackLabel(spells, fallback) {
   }
   if (!attackBonuses.size) return formatBonus(fallback);
   return attackBonuses.size === 1 ? attackBonuses.values().next().value : "varies by spell";
+}
+
+export function getSlotLabel(actor, level, method) {
+  if (!["spell", "pact"].includes(method)) return "";
+  const slotData = method === "pact"
+    ? actor.system.spells?.pact
+    : actor.system.spells?.[`spell${level}`];
+  if (!slotData || Number(slotData.max ?? 0) <= 0) return "";
+  if (method === "pact" && Number(slotData.level ?? 0) !== level) return "";
+  const maximum = Number(slotData.max);
+  const remaining = Number(slotData.value ?? maximum);
+  const poolName = method === "pact" ? " pact" : "";
+  return ` (${remaining}/${maximum}${poolName} slots)`;
 }
 
 export function getSpellUsesLabels(spell) {
