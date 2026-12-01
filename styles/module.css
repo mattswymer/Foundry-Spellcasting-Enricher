@@ -9,3 +9,9 @@
 .spellcasting-enricher p:first-child {
   margin-bottom: 0.5rem;
 }
+
+.spellcasting-enricher__spell-link {
+  color: var(--color-text-hyperlink);
+  cursor: pointer;
+  text-decoration: underline;
+}
