@@ -5,13 +5,6 @@ let initCallback;
 globalThis.Hooks = { once(event, callback) { if (event === "init") initCallback = callback; } };
 globalThis.Actor = class Actor {};
 globalThis.Item = class Item {};
-globalThis.TextEditor = { enrichHTML: async (content, options) => {
-  assert.ok(content.startsWith("[[/item Actor."));
-  assert.ok(options.relativeTo);
-  const uuid = content.slice(8, -2);
-  const spell = options.relativeTo.items.find(item => item.uuid === uuid);
-  return `<a class="dnd5e-item-enricher" data-uuid="${uuid}">${spell?.name ?? "Spell"}</a>`;
-} };
 globalThis.CONFIG = {
   DND5E: {
     abilities: {
@@ -260,21 +253,14 @@ class MockElement {
     this.classes = [];
     this.classList = { add: (...names) => this.classes.push(...names) };
     this.textContent = "";
+    this.listeners = {};
   }
   append(...nodes) { this.children.push(...nodes); }
+  addEventListener(type, callback) { this.listeners[type] = callback; }
 }
 globalThis.document = {
   createElement: tagName => new MockElement(tagName),
-  createTextNode: text => ({ nodeType: "text", textContent: text }),
-  createRange: () => ({ createContextualFragment: html => {
-    const fragment = new MockElement("#fragment");
-    const anchor = new MockElement("a");
-    anchor.classList.add("dnd5e-item-enricher");
-    anchor.dataset.uuid = html.match(/data-uuid="([^"]+)"/)?.[1] ?? "";
-    anchor.textContent = html.match(/>([^<]*)<\/a>/)?.[1] ?? "Spell";
-    fragment.append(anchor);
-    return fragment;
-  } })
+  createTextNode: text => ({ nodeType: "text", textContent: text })
 };
 
 function collectElements(node, predicate, found = []) {
@@ -328,7 +314,7 @@ test("renders sorted spell levels, clickable Item links, slot counts, and limite
     "Actor.test.Item.armor",
     "Actor.test.Item.shield"
   ]);
-  assert.ok(links.every(link => link.classes.includes("dnd5e-item-enricher")));
+  assert.ok(links.every(link => link.classes.includes("spellcasting-enricher__spell-link")));
 
   const textContent = node => {
     if (node?.nodeType === "text") return node.textContent;
@@ -602,18 +588,29 @@ test("matches imported spell Items through dnd5e cachedFor when Cast UUIDs still
 });
 
 
-test("uses the dnd5e item-use enricher so clicking a spell casts it instead of opening its sheet", async () => {
-  let requested;
-  globalThis.TextEditor.enrichHTML = async (content, options) => {
-    requested = { content, options };
-    return '<a class="dnd5e-item-enricher">Magic Missile</a>';
-  };
+test("clicking a spell link uses its linked Cast activity", async () => {
+  let uses = 0;
   const spell = {type:"spell",name:"Magic Missile",uuid:"Actor.test.Item.magic",system:{level:1,method:"spell",activities:[]}};
+  const activity = {type:"cast",spell:{uuid:spell.uuid},use:async()=>{uses++;}};
+  const feature = {type:"feat",system:{activities:new Map([["cast",activity]])}};
+  const actor = {name:"Test",items:[spell,feature],system:{attributes:{prof:2},abilities:{int:{mod:0}},spells:{}}};
+  const block = await renderSpellcastingBlock(actor);
+  const links = collectElements(block, element => element.tagName === "a");
+  assert.equal(links.length,1);
+  assert.ok(links[0].classes.includes("spellcasting-enricher__spell-link"));
+  assert.equal(links[0].dataset.uuid,spell.uuid);
+  let prevented=false;
+  await links[0].listeners.click({preventDefault(){prevented=true;},stopPropagation(){}});
+  assert.equal(prevented,true);
+  assert.equal(uses,1);
+});
+
+test("clicking a normal spell link uses the spell's Cast activity", async () => {
+  let uses = 0;
+  const spell = {type:"spell",name:"Fireball",uuid:"Actor.test.Item.fireball",system:{level:3,method:"spell",activities:new Map([["cast",{type:"cast",use:async()=>{uses++;}}]])}};
   const actor = {name:"Test",items:[spell],system:{attributes:{prof:2},abilities:{int:{mod:0}},spells:{}}};
   const block = await renderSpellcastingBlock(actor);
-  assert.equal(requested.content, "[[/item Actor.test.Item.magic]]");
-  assert.equal(requested.options.relativeTo, actor);
-  const links = collectElements(block, element => element.tagName === "a");
-  assert.equal(links.length, 1);
-  assert.ok(links[0].classes.includes("dnd5e-item-enricher"));
+  const link = collectElements(block, element => element.tagName === "a")[0];
+  await link.listeners.click({preventDefault(){},stopPropagation(){}});
+  assert.equal(uses,1);
 });
