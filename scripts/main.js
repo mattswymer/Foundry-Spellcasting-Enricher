@@ -96,7 +96,7 @@ export function renderSpellcastingBlock(actor) {
           const label = document.createElement("strong");
           label.textContent = `${frequency}: `;
           line.append(label);
-          appendSpellEntries(line, entries);
+          appendSpellEntries(line, entries, true);
           section.append(line);
         }
         continue;
@@ -121,7 +121,7 @@ export function renderSpellcastingBlock(actor) {
           label.textContent = `${ordinal(level)} level${slotLabel}: `;
         }
         line.append(label);
-        appendSpellEntries(line, entries);
+        appendSpellEntries(line, entries, false);
         section.append(line);
       }
     }
@@ -163,12 +163,12 @@ export function getSpellFrequencyLabel(spell) {
   return spell.system.uses?.label || "At Will";
 }
 
-function appendSpellEntries(line, entries) {
+function appendSpellEntries(line, entries, suppressItemUses = false) {
   entries.forEach((spell, index) => {
     if (index) line.append(document.createTextNode(", "));
     line.append(createSpellLink(spell));
     const activityLabels = getSpellUsesLabels(spell)
-      .filter(label => label !== spell.system.uses?.label);
+      .filter(label => !suppressItemUses || label !== spell.system.uses?.label);
     if (activityLabels.length) {
       line.append(document.createTextNode(` (${activityLabels.join("; ")})`));
     }
