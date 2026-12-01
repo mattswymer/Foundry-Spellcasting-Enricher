@@ -205,7 +205,7 @@ test("uses distinct headings for innate, at-will, pact, and ritual methods", () 
   assert.equal(getSpellcastingHeading("atwill"), "At-Will Spellcasting.");
   assert.equal(getSpellcastingHeading("pact"), "Pact Magic.");
   assert.equal(getSpellcastingHeading("ritual"), "Ritual Spellcasting.");
-  assert.equal(getSpellcastingHeading("spell"), "Spellcasting.");
+  assert.equal(getSpellcastingHeading("spell"), "");
 });
 
 
@@ -364,7 +364,7 @@ test("keeps separate class and spellcasting-method profiles in the rendered bloc
   assert.equal(profiles.length, 3);
   const output = collectElements(block, element => element.tagName === "strong")
     .map(element => element.textContent);
-  assert.ok(output.includes("Spellcasting."));
+  assert.ok(!output.includes("Spellcasting."));
   assert.ok(output.includes("Innate Spellcasting."));
   const allText = node => {
     if (node?.nodeType === "text") return node.textContent;
