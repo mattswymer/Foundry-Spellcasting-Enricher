@@ -23,6 +23,7 @@ const {
   getSpellAttackLabel,
   getSpellUsesLabel,
   getSpellUsesLabels,
+  getSpellFrequencyLabel,
   ordinal,
   resolveActor,
   renderSpellcastingBlock
@@ -158,6 +159,41 @@ test("uses dnd5e's prepared class spell attack and save values", () => {
   });
   assert.equal(profile.attack, 9);
   assert.equal(profile.saveDC, 17);
+});
+
+test("groups innate and at-will spells by frequency rather than spell level", () => {
+  assert.equal(getSpellFrequencyLabel({ system: { level: 1, uses: {} } }), "At Will");
+  assert.equal(getSpellFrequencyLabel({ system: { level: 2, uses: { label: "1/Day" } } }), "1/Day");
+
+  const actor = {
+    name: "Archmage",
+    items: [
+      { type: "spell", name: "Invisibility", uuid: "Actor.test.Item.invisibility",
+        system: { level: 2, method: "atwill", uses: {}, activities: [] } },
+      { type: "spell", name: "Disguise Self", uuid: "Actor.test.Item.disguise",
+        system: { level: 1, method: "atwill", uses: {}, activities: [] } },
+      { type: "spell", name: "Misty Step", uuid: "Actor.test.Item.misty",
+        system: { level: 2, method: "innate", uses: { label: "1/Day" }, activities: [] } },
+      { type: "spell", name: "Fly", uuid: "Actor.test.Item.fly",
+        system: { level: 3, method: "innate", uses: { label: "1/Day" }, activities: [] } }
+    ],
+    system: {
+      attributes: { prof: 4 },
+      abilities: { int: { mod: 5 } },
+      spells: {}
+    }
+  };
+
+  const block = renderSpellcastingBlock(actor);
+  const paragraphs = collectElements(block, element => element.tagName === "p");
+  const allText = node => {
+    if (node?.nodeType === "text") return node.textContent;
+    return (node?.textContent ?? "") + (node?.children ?? []).map(allText).join("");
+  };
+  const lines = paragraphs.map(allText);
+  assert.ok(lines.some(line => line.includes("At Will: Disguise Self, Invisibility")));
+  assert.ok(lines.some(line => line.includes("1/Day: Fly, Misty Step")));
+  assert.ok(!lines.some(line => /1st level|2nd level|3rd level/.test(line)));
 });
 
 test("includes activity-level limited-use labels without duplicating item labels", () => {
