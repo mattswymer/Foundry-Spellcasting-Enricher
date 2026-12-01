@@ -169,7 +169,7 @@ export function getSpellFrequencyLabel(spell) {
 async function appendSpellEntries(line, entries, suppressItemUses = false, showUseCount = false, actor = null) {
   for (const [index, spell] of entries.entries()) {
     if (index) line.append(document.createTextNode(", "));
-    line.append(createSpellLink(spell, actor));
+    line.append(await createSpellLink(spell, actor));
     const activityLabels = getSpellUsesLabels(spell)
       .filter(label => !suppressItemUses || label !== spell.system.uses?.label);
     const linkedCastData = getLinkedCastActivityData(actor, spell);
@@ -192,29 +192,17 @@ async function appendSpellEntries(line, entries, suppressItemUses = false, showU
   }
 }
 
-function createSpellLink(spell, actor) {
-  const link = document.createElement("a");
-  link.classList.add("spellcasting-enricher__spell-link");
-  link.dataset.uuid = spell.uuid;
-  link.textContent = spell.name;
-
-  const linkedActivity = getLinkedCastActivityData(actor, spell)[0]?.activity;
-  const spellActivity = getActivities(spell).find(activity => activity.type === "cast");
-  const activity = linkedActivity ?? spellActivity;
-
-  link.addEventListener("click", async event => {
-    event.preventDefault();
-    event.stopPropagation();
-    try {
-      if (typeof activity?.use === "function") await activity.use();
-      else if (typeof spell.use === "function") await spell.use();
-      else ui.notifications.warn(`[\${MODULE_ID}] No usable Cast activity was found for \${spell.name}.`);
-    } catch (error) {
-      console.error(`[\${MODULE_ID}] Failed to cast \${spell.name}.`, error);
-      ui.notifications.error(`Unable to cast \${spell.name}. See the console for details.`);
-    }
-  });
-  return link;
+async function createSpellLink(spell, actor) {
+  const linkedCast = getLinkedCastActivityData(actor, spell)[0];
+  const activity = linkedCast?.activity;
+  const activityId = activity?.id ?? activity?._id;
+  const activityUuid = linkedCast?.ownerItem?.uuid && activityId
+    ? `${linkedCast.ownerItem.uuid}.Activity.${activityId}`
+    : null;
+  const targetUuid = activityUuid || spell.uuid;
+  const linkSyntax = `[[/item ${targetUuid}]]{${spell.name}}`;
+  const enriched = await TextEditor.enrichHTML(linkSyntax, { relativeTo: actor });
+  return document.createRange().createContextualFragment(enriched);
 }
 
 export function getSpellAttackLabel(spells, fallback) {
