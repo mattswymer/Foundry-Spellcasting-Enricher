@@ -36,7 +36,7 @@ export async function resolveActor(config, relativeTo) {
   return null;
 }
 
-function renderSpellcastingBlock(actor) {
+export function renderSpellcastingBlock(actor) {
   const spells = actor.items
     .filter(item => item.type === "spell")
     .sort((a, b) => (a.system.level ?? 0) - (b.system.level ?? 0) || a.name.localeCompare(b.name));
@@ -94,8 +94,7 @@ function renderSpellcastingBlock(actor) {
 }
 
 export function getSpellcastingProfile(actor, spell) {
-  const classIdentifier = spell.system.classIdentifier
-    || spell.system.sourceItem?.split(":").slice(1).join(":") || "";
+  const classIdentifier = spell.system.classIdentifier || "";
   const spellcastingClass = classIdentifier ? actor.spellcastingClasses?.[classIdentifier] : null;
   const ability = spell.system.ability || spellcastingClass?.system?.spellcasting?.ability
     || actor.spellcastingAbility || actor.system.attributes?.spellcasting || "int";
