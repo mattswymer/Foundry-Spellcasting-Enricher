@@ -33,7 +33,7 @@ The implicit form uses the Actor supplied by Foundry's enrichment context. The e
 ## Known limitations
 
 - Activity-specific limited-use costs are not yet rendered. Spell Item-level limited-use labels are supported; activity-level uses require separate handling.
-- The displayed spell attack modifier is proficiency plus the relevant ability modifier. It does not yet include global, activity-specific, or other roll modifications.
+- Spell attack bonuses use dnd5e's prepared attack-activity labels when available, including applicable roll modifications. If a spell has no attack activity label, the enricher falls back to proficiency plus the relevant ability modifier.
 - Spell slots are read from the Actor's shared slot data. Pact-magic and class-specific slot pools are not yet distinguished.
 - The module has not yet been tested in a live Foundry client. Automated Node regression tests are included and run through GitHub Actions when Actions are enabled for the repository.
 
