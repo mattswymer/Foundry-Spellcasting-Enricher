@@ -1,0 +1,101 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+globalThis.Hooks = { once() {} };
+globalThis.Actor = class Actor {};
+globalThis.Item = class Item {};
+globalThis.CONFIG = {
+  DND5E: {
+    abilities: {
+      int: { label: "Intelligence" },
+      wis: { label: "Wisdom" },
+      cha: { label: "Charisma" }
+    }
+  }
+};
+
+const {
+  formatBonus,
+  getSpellcastingProfile,
+  ordinal,
+  resolveActor
+} = await import("../scripts/main.js");
+
+test("uses the spell's explicit ability before its class ability", () => {
+  const actor = {
+    items: [],
+    spellcastingClasses: {
+      wizard: { name: "Wizard", system: { spellcasting: { ability: "int" } } }
+    },
+    spellcastingAbility: "wis",
+    system: {
+      attributes: { prof: 3, spellcasting: "wis" },
+      abilities: { cha: { mod: 4 } }
+    }
+  };
+  const spell = {
+    system: {
+      classIdentifier: "wizard",
+      ability: "cha",
+      method: "spell"
+    }
+  };
+
+  const profile = getSpellcastingProfile(actor, spell);
+  assert.equal(profile.ability, "cha");
+  assert.equal(profile.abilityLabel, "Charisma");
+  assert.equal(profile.attack, 7);
+  assert.equal(profile.saveDC, 15);
+  assert.equal(profile.className, "Wizard");
+  assert.equal(profile.method, "spell");
+});
+
+test("uses the class spellcasting ability when the spell has no override", () => {
+  const actor = {
+    spellcastingClasses: {
+      cleric: { name: "Cleric", system: { spellcasting: { ability: "wis" } } }
+    },
+    spellcastingAbility: "int",
+    system: {
+      attributes: { prof: 2 },
+      abilities: { wis: { mod: 3, dc: 14 } }
+    }
+  };
+  const spell = { system: { classIdentifier: "cleric", method: "spell" } };
+
+  const profile = getSpellcastingProfile(actor, spell);
+  assert.equal(profile.ability, "wis");
+  assert.equal(profile.attack, 5);
+  assert.equal(profile.saveDC, 14);
+});
+
+test("resolves an explicitly referenced Actor UUID", async () => {
+  const actor = new Actor();
+  globalThis.fromUuid = async uuid => {
+    assert.equal(uuid, "Actor.test");
+    return actor;
+  };
+
+  assert.equal(await resolveActor("@Actor.test"), actor);
+});
+
+test("rejects a UUID that resolves to a non-Actor document", async () => {
+  globalThis.fromUuid = async () => ({ documentName: "JournalEntry" });
+  assert.equal(await resolveActor("JournalEntry.test"), null);
+});
+
+test("uses relative Actor context and rejects unrelated context", async () => {
+  const actor = new Actor();
+  assert.equal(await resolveActor(undefined, actor), actor);
+  assert.equal(await resolveActor(undefined, {}), null);
+});
+
+test("formats bonuses and ordinal spell levels", () => {
+  assert.equal(formatBonus(5), "+5");
+  assert.equal(formatBonus(-2), "-2");
+  assert.equal(ordinal(1), "1st");
+  assert.equal(ordinal(2), "2nd");
+  assert.equal(ordinal(3), "3rd");
+  assert.equal(ordinal(11), "11th");
+  assert.equal(ordinal(23), "23rd");
+});
