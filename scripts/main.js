@@ -88,8 +88,8 @@ function renderSpellcastingBlock(actor) {
       entries.forEach((spell, index) => {
         if (index) line.append(document.createTextNode(", "));
         line.append(createSpellLink(spell));
-        const usesLabel = getSpellUsesLabel(spell);
-        if (usesLabel) line.append(document.createTextNode(` (${usesLabel})`));
+        const usesLabels = getSpellUsesLabels(spell);
+        if (usesLabels.length) line.append(document.createTextNode(` (${usesLabels.join("; ")})`));
       });
       section.append(line);
     }
@@ -105,7 +105,17 @@ export function getSpellcastingProfile(actor, spell) {
   const ability = spell.system.ability || spellcastingClass?.system?.spellcasting?.ability
     || actor.spellcastingAbility || actor.system.attributes?.spellcasting || "int";
   const abilityData = actor.system.abilities?.[ability];
-  const attack = Number(actor.system.attributes?.prof ?? 0) + Number(abilityData?.mod ?? 0);
+  const proficiency = Number(actor.system.attributes?.prof ?? 0);
+  const abilityModifier = Number(abilityData?.mod ?? 0);
+  const classSpellcasting = spellcastingClass?.system?.spellcasting;
+  const usesClassAbility = classSpellcasting?.ability === ability;
+  const attack = Number(usesClassAbility
+    ? classSpellcasting.attack ?? (proficiency + abilityModifier)
+    : proficiency + abilityModifier + Number(abilityData?.attack?.bonus ?? 0)
+      + Number(actor.conditionRollReduction ?? 0));
+  const saveDC = Number(usesClassAbility
+    ? classSpellcasting.save ?? (8 + proficiency + abilityModifier)
+    : abilityData?.dc ?? (8 + proficiency + abilityModifier));
   return {
     classIdentifier,
     className: spellcastingClass?.name ?? "",
@@ -113,7 +123,7 @@ export function getSpellcastingProfile(actor, spell) {
     ability,
     abilityLabel: CONFIG.DND5E.abilities[ability]?.label ?? ability.toUpperCase(),
     attack,
-    saveDC: Number(abilityData?.dc ?? (8 + attack))
+    saveDC
   };
 }
 
@@ -139,8 +149,19 @@ export function getSpellAttackLabel(spells, fallback) {
   return attackBonuses.size === 1 ? attackBonuses.values().next().value : "varies by spell";
 }
 
+export function getSpellUsesLabels(spell) {
+  const labels = new Set();
+  const itemLabel = spell.system.uses?.label;
+  if (itemLabel) labels.add(itemLabel);
+  for (const activity of spell.system.activities ?? []) {
+    const label = activity.uses?.label;
+    if (label) labels.add(label);
+  }
+  return [...labels];
+}
+
 export function getSpellUsesLabel(spell) {
-  return spell.system.uses?.label ?? "";
+  return getSpellUsesLabels(spell).join("; ");
 }
 
 export function formatBonus(value) {
