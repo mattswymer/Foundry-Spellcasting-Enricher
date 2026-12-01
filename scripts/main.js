@@ -45,6 +45,7 @@ export function renderSpellcastingBlock(actor) {
   const block = document.createElement("section");
   block.classList.add("spellcasting-enricher", "dnd5e2");
   const profiles = new Map();
+  const displayedSlotPools = new Set();
 
   for (const spell of spells) {
     const profile = getSpellcastingProfile(actor, spell);
@@ -76,7 +77,11 @@ export function renderSpellcastingBlock(actor) {
       const label = document.createElement("strong");
       if (level === 0) label.textContent = "Cantrips (at will): ";
       else {
-        const slotLabel = getSlotLabel(actor, level, profile.method);
+        const slotPoolKey = `${profile.method}|${level}`;
+        const slotLabel = displayedSlotPools.has(slotPoolKey)
+          ? ""
+          : getSlotLabel(actor, level, profile.method);
+        if (slotLabel) displayedSlotPools.add(slotPoolKey);
         label.textContent = `${ordinal(level)} level${slotLabel}: `;
       }
       line.append(label);
@@ -164,7 +169,7 @@ export function getSlotLabel(actor, level, method) {
   if (slotData.level != null && Number(slotData.level) !== level) return "";
   const maximum = Number(slotData.max);
   const remaining = Number(slotData.value ?? maximum);
-  const poolName = method === "pact" ? " pact" : "";
+  const poolName = method === "pact" ? " pact" : " shared";
   return ` (${remaining}/${maximum}${poolName} slots)`;
 }
 
