@@ -258,9 +258,30 @@ class MockElement {
   append(...nodes) { this.children.push(...nodes); }
   addEventListener(type, callback) { this.listeners[type] = callback; }
 }
+globalThis.TextEditor = {
+  requestedLinks: [],
+  async enrichHTML(content, options) {
+    this.requestedLinks.push({ content, options });
+    const match = content.match(/^\\[\\[\\/item ([^\\]]+)\\]\\]\\{([^}]*)\\}$/);
+    return `<a class="content-link" data-uuid="${match?.[1] ?? ""}">${match?.[2] ?? ""}</a>`;
+  }
+};
 globalThis.document = {
   createElement: tagName => new MockElement(tagName),
-  createTextNode: text => ({ nodeType: "text", textContent: text })
+  createTextNode: text => ({ nodeType: "text", textContent: text }),
+  createRange: () => ({
+    createContextualFragment(html) {
+      const fragment = new MockElement("#fragment");
+      const match = html.match(/data-uuid="([^"]*)"/);
+      const label = html.match(/>([^<]*)<\\/a>/);
+      const anchor = new MockElement("a");
+      anchor.classList.add("content-link");
+      anchor.dataset.uuid = match?.[1] ?? "";
+      anchor.textContent = label?.[1] ?? "";
+      fragment.append(anchor);
+      return fragment;
+    }
+  })
 };
 
 function collectElements(node, predicate, found = []) {
@@ -588,29 +609,25 @@ test("matches imported spell Items through dnd5e cachedFor when Cast UUIDs still
 });
 
 
-test("clicking a spell link uses its linked Cast activity", async () => {
-  let uses = 0;
-  const spell = {type:"spell",name:"Magic Missile",uuid:"Actor.test.Item.magic",system:{level:1,method:"spell",activities:[]}};
-  const activity = {type:"cast",spell:{uuid:spell.uuid},use:async()=>{uses++;}};
-  const feature = {type:"feat",system:{activities:new Map([["cast",activity]])}};
-  const actor = {name:"Test",items:[spell,feature],system:{attributes:{prof:2},abilities:{int:{mod:0}},spells:{}}};
+test("creates a native item link targeting the linked Cast activity", async () => {
+  TextEditor.requestedLinks = [];
+  const spell = {type:"spell",name:"Command",uuid:"Actor.nyUlZD97z4JLT9I0.Item.lJQczjBiQalLdp6C",system:{level:1,method:"spell",activities:[]}};
+  const activity = {id:"KoDDQpxc6ZGY8MBG",type:"cast",spell:{uuid:"Actor.source.Item.command"},uses:{max:"3"}};
+  const feature = {type:"feat",id:"7oZE1ULKKG7iV0tD",uuid:"Actor.nyUlZD97z4JLT9I0.Item.7oZE1ULKKG7iV0tD",system:{activities:new Map([[activity.id,activity]])}};
+  const actor = {name:"Test",uuid:"Actor.nyUlZD97z4JLT9I0",items:[spell,feature],system:{attributes:{prof:2},abilities:{int:{mod:0}},spells:{}}};
   const block = await renderSpellcastingBlock(actor);
-  const links = collectElements(block, element => element.tagName === "a");
-  assert.equal(links.length,1);
-  assert.ok(links[0].classes.includes("spellcasting-enricher__spell-link"));
-  assert.equal(links[0].dataset.uuid,spell.uuid);
-  let prevented=false;
-  await links[0].listeners.click({preventDefault(){prevented=true;},stopPropagation(){}});
-  assert.equal(prevented,true);
-  assert.equal(uses,1);
+  assert.equal(TextEditor.requestedLinks[0].content,"[[/item Actor.nyUlZD97z4JLT9I0.Item.7oZE1ULKKG7iV0tD.Activity.KoDDQpxc6ZGY8MBG]]{Command}");
+  const link = collectElements(block, element => element.tagName === "a")[0];
+  assert.equal(link.dataset.uuid,"Actor.nyUlZD97z4JLT9I0.Item.7oZE1ULKKG7iV0tD.Activity.KoDDQpxc6ZGY8MBG");
+  assert.equal(link.textContent,"Command");
 });
 
-test("clicking a normal spell link uses the spell's Cast activity", async () => {
-  let uses = 0;
-  const spell = {type:"spell",name:"Fireball",uuid:"Actor.test.Item.fireball",system:{level:3,method:"spell",activities:new Map([["cast",{type:"cast",use:async()=>{uses++;}}]])}};
-  const actor = {name:"Test",items:[spell],system:{attributes:{prof:2},abilities:{int:{mod:0}},spells:{}}};
+test("creates a native Item link when no linked Cast activity exists", async () => {
+  TextEditor.requestedLinks = [];
+  const spell = {type:"spell",name:"Fireball",uuid:"Actor.nyUlZD97z4JLT9I0.Item.fireball",system:{level:3,method:"spell",activities:[]}};
+  const actor = {name:"Test",uuid:"Actor.nyUlZD97z4JLT9I0",items:[spell],system:{attributes:{prof:2},abilities:{int:{mod:0}},spells:{}}};
   const block = await renderSpellcastingBlock(actor);
+  assert.equal(TextEditor.requestedLinks[0].content,"[[/item Actor.nyUlZD97z4JLT9I0.Item.fireball]]{Fireball}");
   const link = collectElements(block, element => element.tagName === "a")[0];
-  await link.listeners.click({preventDefault(){},stopPropagation(){}});
-  assert.equal(uses,1);
+  assert.equal(link.dataset.uuid,spell.uuid);
 });
