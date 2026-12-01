@@ -58,9 +58,7 @@ function renderSpellcastingBlock(actor) {
     section.classList.add("spellcasting-enricher__profile");
     const intro = document.createElement("p");
     const heading = document.createElement("strong");
-    heading.textContent = profile.method === "innate"
-      ? "Innate Spellcasting."
-      : profile.method === "atwill" ? "At-Will Spellcasting." : "Spellcasting.";
+    heading.textContent = getSpellcastingHeading(profile.method);
     intro.append(heading, document.createTextNode(
       ` The ${profile.className || actor.name}'s spellcasting ability is ${profile.abilityLabel} ` +
       `(spell save DC ${profile.saveDC}, ${getSpellAttackLabel(profile.spells, profile.attack)} to hit with spell attacks).`
@@ -144,6 +142,15 @@ export function getSpellAttackLabel(spells, fallback) {
   }
   if (!attackBonuses.size) return formatBonus(fallback);
   return attackBonuses.size === 1 ? attackBonuses.values().next().value : "varies by spell";
+}
+
+export function getSpellcastingHeading(method) {
+  return ({
+    atwill: "At-Will Spellcasting.",
+    innate: "Innate Spellcasting.",
+    pact: "Pact Magic.",
+    ritual: "Ritual Spellcasting."
+  })[method] ?? "Spellcasting.";
 }
 
 export function getSlotLabel(actor, level, method) {
