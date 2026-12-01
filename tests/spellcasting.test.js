@@ -476,3 +476,61 @@ test("reads activity labels from Map values rather than Map entry tuples", () =>
   const spell = { system: { uses: {}, activities: new Map([["activity1", { uses: { label: "1/Day" } }], ["activity2", { uses: { label: "Recharge 5–6" } }]]) } };
   assert.deepEqual(getSpellUsesLabels(spell), ["1/Day", "Recharge 5–6"]);
 });
+test("groups linked Cast activity spells by frequency and shows remaining castings", () => {
+  const makeSpell = (name, level) => ({
+    type: "spell",
+    name,
+    uuid: `Actor.test.Item.${name.toLowerCase().replaceAll(" ", "-")}`,
+    system: { level, method: "spell", uses: { max: "", spent: 0, recovery: [] }, activities: [] }
+  });
+  const charm = makeSpell("Charm Person", 1);
+  const command = makeSpell("Command", 1);
+  const dominate = makeSpell("Dominate Person", 5);
+  const cast = (spell, uses, level) => ({
+    type: "cast",
+    spell: { uuid: spell.uuid, ...(level == null ? {} : { level }) },
+    uses
+  });
+  const feature = {
+    type: "feat",
+    name: "Spellcasting",
+    system: {
+      activities: new Map([
+        ["charm", cast(charm, { spent: 0, recovery: [] })],
+        ["command", cast(command, { spent: 0, max: "3", recovery: [] }, 1)],
+        ["dominate", cast(dominate, { spent: 0, max: "1", recovery: [] }, 5)]
+      ])
+    }
+  };
+  const actor = {
+    name: "Test",
+    items: [charm, command, dominate, feature],
+    system: {
+      attributes: { prof: 2 },
+      abilities: { int: { mod: 0 } },
+      spells: {}
+    }
+  };
+  const block = renderSpellcastingBlock(actor);
+  const textOf = node => node?.nodeType === "text"
+    ? node.textContent
+    : (node?.textContent ?? "") + (node?.children ?? []).map(textOf).join("");
+  const lines = collectElements(block, element => element.tagName === "p").map(textOf);
+  assert.ok(lines.includes("At-Will: Charm Person"));
+  assert.ok(lines.includes("3/Day: Command (3)"));
+  assert.ok(lines.includes("1/Day: Dominate Person (1)"));
+  assert.ok(!lines.some(line => /1st level|5th level/.test(line)));
+});
+
+test("calculates remaining activity castings after uses have been spent", () => {
+  const spell = { type: "spell", name: "Command", uuid: "Actor.test.Item.command", system: { level: 1, method: "spell", uses: {}, activities: [] } };
+  const feature = { type: "feat", system: { activities: new Map([["command", {
+    type: "cast",
+    spell: { uuid: spell.uuid, level: 1 },
+    uses: { max: "3", spent: 2, recovery: [{ period: "day", type: "recoverAll" }] }
+  }]]) } };
+  const actor = { name: "Test", items: [spell, feature], system: { attributes: { prof: 2 }, abilities: { int: { mod: 0 } }, spells: {} } };
+  const block = renderSpellcastingBlock(actor);
+  const textOf = node => node?.nodeType === "text" ? node.textContent : (node?.textContent ?? "") + (node?.children ?? []).map(textOf).join("");
+  assert.ok(textOf(block).includes("3/Day: Command (1)"));
+});
