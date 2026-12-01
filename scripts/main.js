@@ -48,7 +48,7 @@ function renderSpellcastingBlock(actor) {
 
   for (const spell of spells) {
     const profile = getSpellcastingProfile(actor, spell);
-    const key = profile.classIdentifier || profile.ability;
+    const key = [profile.classIdentifier, profile.ability, profile.method].join("|");
     if (!profiles.has(key)) profiles.set(key, { ...profile, spells: [] });
     profiles.get(key).spells.push(spell);
   }
@@ -76,8 +76,11 @@ function renderSpellcastingBlock(actor) {
       const label = document.createElement("strong");
       if (level === 0) label.textContent = "Cantrips (at will): ";
       else {
-        const slotCount = Number(actor.system.spells?.[`spell${level}`]?.max ?? 0);
-        label.textContent = `${ordinal(level)} level${slotCount ? ` (${slotCount} slots)` : ""}: `;
+        const slotData = actor.system.spells?.[`spell${level}`];
+        const slotMaximum = Number(slotData?.max ?? 0);
+        const slotsAvailable = Number(slotData?.value ?? slotMaximum);
+        const slotLabel = slotMaximum > 0 ? ` (${slotsAvailable}/${slotMaximum} slots)` : "";
+        label.textContent = `${ordinal(level)} level${slotLabel}: `;
       }
       line.append(label);
       entries.forEach((spell, index) => {
@@ -102,6 +105,7 @@ function getSpellcastingProfile(actor, spell) {
   return {
     classIdentifier,
     className: spellcastingClass?.name ?? "",
+    method: spell.system.method ?? "",
     ability,
     abilityLabel: CONFIG.DND5E.abilities[ability]?.label ?? ability.toUpperCase(),
     attack,
