@@ -1,0 +1,11 @@
+.spellcasting-enricher {
+  margin: 0.5rem 0;
+}
+
+.spellcasting-enricher p {
+  margin: 0.25rem 0;
+}
+
+.spellcasting-enricher p:first-child {
+  margin-bottom: 0.5rem;
+}
