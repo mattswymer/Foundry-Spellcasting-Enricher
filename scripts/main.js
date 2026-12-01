@@ -231,7 +231,7 @@ export function getSpellUsesLabels(spell, actor = null) {
   for (const activity of getActivities(spell)) addUsesLabel(activity);
   // Cast activities can live on a feature or item and point to a separate Spell Item.
   if (actor && spell.uuid) {
-    for (const item of actor.items ?? []) {
+    for (const item of getCollectionValues(actor.items)) {
       for (const activity of getActivities(item)) {
         if (activity.type !== "cast" || activity.spell?.uuid !== spell.uuid) continue;
         addUsesLabel(activity);
@@ -242,11 +242,14 @@ export function getSpellUsesLabels(spell, actor = null) {
 }
 
 function getActivities(item) {
-  const activities = item?.system?.activities;
-  if (!activities) return [];
-  if (Array.isArray(activities)) return activities;
-  if (typeof activities.values === "function") return [...activities.values()];
-  if (Array.isArray(activities.contents)) return activities.contents;
+  return getCollectionValues(item?.system?.activities);
+}
+
+function getCollectionValues(collection) {
+  if (!collection) return [];
+  if (Array.isArray(collection)) return collection;
+  if (Array.isArray(collection.contents)) return collection.contents;
+  if (typeof collection.values === "function") return [...collection.values()];
   return [];
 }
 
