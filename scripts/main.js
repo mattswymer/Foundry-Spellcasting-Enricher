@@ -58,10 +58,14 @@ export function renderSpellcastingBlock(actor) {
     const section = document.createElement("div");
     section.classList.add("spellcasting-enricher__profile");
     const intro = document.createElement("p");
-    const heading = document.createElement("strong");
-    heading.textContent = getSpellcastingHeading(profile.method);
-    intro.append(heading, document.createTextNode(
-      ` The ${profile.className || actor.name}'s spellcasting ability is ${profile.abilityLabel} ` +
+    const headingText = getSpellcastingHeading(profile.method);
+    if (headingText) {
+      const heading = document.createElement("strong");
+      heading.textContent = headingText;
+      intro.append(heading, document.createTextNode(" "));
+    }
+    intro.append(document.createTextNode(
+      `The ${profile.className || actor.name}'s spellcasting ability is ${profile.abilityLabel} ` +
       `(spell save DC ${profile.saveDC}, ${getSpellAttackLabel(profile.spells, profile.attack)} to hit with spell attacks).`
     ));
     section.append(intro);
@@ -158,7 +162,7 @@ export function getSpellcastingHeading(method) {
     innate: "Innate Spellcasting.",
     pact: "Pact Magic.",
     ritual: "Ritual Spellcasting."
-  })[method] ?? "Spellcasting.";
+  })[method] ?? "";
 }
 
 export function getSlotLabel(actor, level, method) {
