@@ -298,7 +298,7 @@ function getLinkedCastActivityData(actor, spell) {
       } else if (!hasMax && activity.spell?.level == null) {
         frequency = "At-Will";
       }
-      if (frequency || hasMax) matches.push({ activity, ownerItem: item, frequency, max: hasMax ? max : 0, spent });
+      matches.push({ activity, ownerItem: item, frequency, max: hasMax ? max : 0, spent });
     }
   }
   return matches;
