@@ -387,3 +387,10 @@ test("uses the prepared ability attack value for a spell-specific ability overri
   assert.equal(profile.attack, 11);
   assert.equal(profile.saveDC, 16);
 });
+
+
+test("omits malformed or empty prepared spell slot data", () => {
+  assert.equal(getSlotLabel({ system: { spells: { spell2: { value: 0, max: 0 } } } }, 2, "spell"), "");
+  assert.equal(getSlotLabel({ system: { spells: { spell2: { value: "unknown", max: 2 } } } }, 2, "spell"), "");
+  assert.equal(getSlotLabel({ system: { spells: { spell2: { value: 1, max: "unknown" } } } }, 2, "spell"), "");
+});
