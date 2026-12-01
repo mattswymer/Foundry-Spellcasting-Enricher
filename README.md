@@ -2,6 +2,16 @@
 
 A Foundry VTT module that generates a Monster Manual-style spellcasting block from an Actor's spell Items.
 
+## Installation and updates
+
+Install the module in Foundry VTT or The Forge using this custom manifest URL:
+
+```text
+https://raw.githubusercontent.com/mattswymer/Foundry-Spellcasting-Enricher/main/module.json
+```
+
+The manifest URL stays the same as new versions are published. Use Foundry's module update check to receive the latest package.
+
 ## Enricher syntax
 
 Inside an Actor description:
