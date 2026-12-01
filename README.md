@@ -21,7 +21,7 @@ The implicit form uses the Actor supplied by Foundry's enrichment context. The e
 ## Current functionality
 
 - Reads spell Items directly from the Actor.
-- Groups spells by level and separates profiles by class, spellcasting ability, and spellcasting method. Spellcasting ability, save DC, and attack details appear once per class/ability profile rather than repeating for innate and standard spell-slot casting.
+- Groups ordinary spellcasting and pact magic by spell level; groups innate and at-will spells by frequency (At Will, 1/Day, Recharge, etc.) regardless of spell level. Spellcasting ability, save DC, and attack details appear once per class/ability profile.
 - Gives innate, at-will, pact-magic, and ritual spellcasting distinct headings.
 - Displays dnd5e's own limited-use statblock labels for spells, such as `1/Day` or `Recharge 5–6`, when those labels are defined on the spell Item.
 - Creates clickable Foundry Item links for each spell.
