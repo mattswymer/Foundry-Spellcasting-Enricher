@@ -58,7 +58,9 @@ function renderSpellcastingBlock(actor) {
     section.classList.add("spellcasting-enricher__profile");
     const intro = document.createElement("p");
     const heading = document.createElement("strong");
-    heading.textContent = "Spellcasting.";
+    heading.textContent = profile.method === "innate"
+      ? "Innate Spellcasting."
+      : profile.method === "atwill" ? "At-Will Spellcasting." : "Spellcasting.";
     intro.append(heading, document.createTextNode(
       ` ${profile.className ? `${profile.className} spellcasting` : actor.name} ability is ${profile.abilityLabel} ` +
       `(spell save DC ${profile.saveDC}, ${formatBonus(profile.attack)} to hit with spell attacks).`
@@ -86,6 +88,8 @@ function renderSpellcastingBlock(actor) {
       entries.forEach((spell, index) => {
         if (index) line.append(document.createTextNode(", "));
         line.append(createSpellLink(spell));
+        const usesLabel = getSpellUsesLabel(spell);
+        if (usesLabel) line.append(document.createTextNode(` (${usesLabel})`));
       });
       section.append(line);
     }
@@ -121,6 +125,10 @@ function createSpellLink(spell) {
   link.dataset.type = "Item";
   link.textContent = spell.name;
   return link;
+}
+
+export function getSpellUsesLabel(spell) {
+  return spell.system.uses?.label ?? "";
 }
 
 export function formatBonus(value) {
