@@ -31,13 +31,12 @@ The implicit form uses the Actor supplied by Foundry's enrichment context. The e
 ## Current functionality
 
 - Reads spell Items directly from the Actor.
-- Groups ordinary spellcasting and pact magic by spell level; groups innate and at-will spells by frequency (At Will, 1/Day, Recharge, etc.) regardless of spell level. Spellcasting ability, save DC, and attack details appear once per class/ability profile.
-- Gives innate, at-will, pact-magic, and ritual spellcasting distinct headings.
+- Uses one consistent statblock format: an introductory sentence with the Actor's name and spellcasting statistics; slot-based spells grouped by level with remaining/maximum slot counts; innate-only spells grouped by frequency. When an Actor has both, innate at-will spells are included with Cantrips and limited-use innate spells appear in frequency groups after the slot-based spells.
 - Displays dnd5e's own limited-use statblock labels for spells, such as `1/Day` or `Recharge 5–6`, when those labels are defined on the spell Item.
 - Creates clickable Foundry Item links for each spell.
 - Uses spell-specific or class-specific spellcasting abilities when available.
 - Displays the ability, dnd5e's prepared class spell attack modifier and save DC when available, and the prepared ability-specific attack value for spell-specific ability overrides.
-- Displays remaining and maximum slots for the matching spell level, labels ordinary multiclass slots as shared (for example, `2/3 shared slots`), and distinguishes pact slots (for example, `2/2 pact slots`). Shared pools are printed only once even when multiple class profiles use them. Innate and at-will spells do not incorrectly show slot counts.
+- Displays remaining and maximum slots for the matching spell level, labels slots consistently (for example, `2/3 slots`). Shared pools are printed only once even when multiple class profiles use them. Innate and at-will spells do not incorrectly show slot counts.
 - Rebuilds from current Actor data whenever Foundry enriches the description again.
 
 ## Known limitations
@@ -54,4 +53,4 @@ The implicit form uses the Actor supplied by Foundry's enrichment context. The e
 
 The enricher callback and context handling follow the Foundry V14 TextEditor API. The dnd5e class and spell data paths were checked against the `release-6.0.6` source, and the module has also been exercised in a live dnd5e 6.1.2 world.
 
-This is an early development build, not a release-ready installation.
+This is an early development build.
