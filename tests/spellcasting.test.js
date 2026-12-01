@@ -8,7 +8,9 @@ globalThis.Item = class Item {};
 globalThis.TextEditor = { enrichHTML: async (content, options) => {
   assert.ok(content.startsWith("[[/item Actor."));
   assert.ok(options.relativeTo);
-  return '<a class="dnd5e-item-enricher">Spell</a>';
+  const uuid = content.slice(8, -2);
+  const spell = options.relativeTo.items.find(item => item.uuid === uuid);
+  return `<a class="dnd5e-item-enricher" data-uuid="${uuid}">${spell?.name ?? "Spell"}</a>`;
 } };
 globalThis.CONFIG = {
   DND5E: {
@@ -268,7 +270,8 @@ globalThis.document = {
     const fragment = new MockElement("#fragment");
     const anchor = new MockElement("a");
     anchor.classList.add("dnd5e-item-enricher");
-    anchor.textContent = "Spell";
+    anchor.dataset.uuid = html.match(/data-uuid="([^"]+)"/)?.[1] ?? "";
+    anchor.textContent = html.match(/>([^<]*)<\/a>/)?.[1] ?? "Spell";
     fragment.append(anchor);
     return fragment;
   } })
