@@ -329,3 +329,41 @@ test("resolves an Item's parent Actor as implicit enrichment context", async () 
   item.parent = actor;
   assert.equal(await resolveActor(undefined, item), actor);
 });
+
+
+test("keeps separate class and spellcasting-method profiles in the rendered block", () => {
+  const makeSpell = (name, classIdentifier, method) => ({
+    type: "spell",
+    name,
+    uuid: `Actor.test.Item.${name.toLowerCase()}`,
+    system: { level: 1, classIdentifier, method, activities: [] }
+  });
+  const actor = {
+    name: "Multiclass Mage",
+    items: [
+      makeSpell("Shield", "wizard", "spell"),
+      makeSpell("Cure Wounds", "cleric", "spell"),
+      makeSpell("Detect Magic", "wizard", "innate")
+    ],
+    spellcastingClasses: {
+      wizard: { name: "Wizard", system: { spellcasting: { ability: "int", attack: 7, save: 15 } } },
+      cleric: { name: "Cleric", system: { spellcasting: { ability: "wis", attack: 6, save: 14 } } }
+    },
+    system: {
+      attributes: { prof: 3 },
+      abilities: { int: { mod: 2 }, wis: { mod: 3 } },
+      spells: { spell1: { value: 2, max: 3 } }
+    }
+  };
+
+  const block = renderSpellcastingBlock(actor);
+  const profiles = collectElements(
+    block,
+    element => element.tagName === "div" && element.classes.includes("spellcasting-enricher__profile")
+  );
+  assert.equal(profiles.length, 3);
+  const output = collectElements(block, element => element.tagName === "strong")
+    .map(element => element.textContent);
+  assert.ok(output.includes("Spellcasting."));
+  assert.ok(output.includes("Innate Spellcasting."));
+});
