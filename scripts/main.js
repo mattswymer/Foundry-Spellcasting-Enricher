@@ -94,7 +94,7 @@ export function renderSpellcastingBlock(actor) {
         for (const [frequency, entries] of frequencyGroups) {
           const line = document.createElement("p");
           const label = document.createElement("strong");
-          label.textContent = `${frequency}: `;
+          label.textContent = profile.method === "atwill" && frequency === "At Will" ? "" : `${frequency}: `;
           line.append(label);
           appendSpellEntries(line, entries, true);
           section.append(line);
