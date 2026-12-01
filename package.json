@@ -1,0 +1,8 @@
+{
+  "name": "foundry-spellcasting-enricher",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
