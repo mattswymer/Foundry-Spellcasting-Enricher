@@ -84,6 +84,24 @@ export function renderSpellcastingBlock(actor) {
         section.append(methodHeading);
       }
 
+      if (["innate", "atwill"].includes(profile.method)) {
+        const frequencyGroups = new Map();
+        for (const spell of profile.spells) {
+          const frequency = getSpellFrequencyLabel(spell);
+          if (!frequencyGroups.has(frequency)) frequencyGroups.set(frequency, []);
+          frequencyGroups.get(frequency).push(spell);
+        }
+        for (const [frequency, entries] of frequencyGroups) {
+          const line = document.createElement("p");
+          const label = document.createElement("strong");
+          label.textContent = `${frequency}: `;
+          line.append(label);
+          appendSpellEntries(line, entries);
+          section.append(line);
+        }
+        continue;
+      }
+
       const groups = new Map();
       for (const spell of profile.spells) {
         const level = Number(spell.system.level ?? 0);
@@ -103,12 +121,7 @@ export function renderSpellcastingBlock(actor) {
           label.textContent = `${ordinal(level)} level${slotLabel}: `;
         }
         line.append(label);
-        entries.forEach((spell, index) => {
-          if (index) line.append(document.createTextNode(", "));
-          line.append(createSpellLink(spell));
-          const usesLabels = getSpellUsesLabels(spell);
-          if (usesLabels.length) line.append(document.createTextNode(` (${usesLabels.join("; ")})`));
-        });
+        appendSpellEntries(line, entries);
         section.append(line);
       }
     }
@@ -144,6 +157,22 @@ export function getSpellcastingProfile(actor, spell) {
     attack,
     saveDC
   };
+}
+
+export function getSpellFrequencyLabel(spell) {
+  return spell.system.uses?.label || "At Will";
+}
+
+function appendSpellEntries(line, entries) {
+  entries.forEach((spell, index) => {
+    if (index) line.append(document.createTextNode(", "));
+    line.append(createSpellLink(spell));
+    const activityLabels = getSpellUsesLabels(spell)
+      .filter(label => label !== spell.system.uses?.label);
+    if (activityLabels.length) {
+      line.append(document.createTextNode(` (${activityLabels.join("; ")})`));
+    }
+  });
 }
 
 function createSpellLink(spell) {
