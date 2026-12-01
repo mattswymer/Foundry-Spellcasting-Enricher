@@ -119,7 +119,7 @@ export function renderSpellcastingBlock(actor) {
 function appendFrequencyGroups(section, spells, actor) {
   const groups = new Map();
   for (const spell of spells) {
-    const frequency = getSpellFrequencyLabel(spell);
+    const frequency = getCastActivitySpellFrequency(actor, spell)?.frequency || getSpellFrequencyLabel(spell);
     if (!groups.has(frequency)) groups.set(frequency, []);
     groups.get(frequency).push(spell);
   }
