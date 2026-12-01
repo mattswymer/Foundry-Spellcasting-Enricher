@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-globalThis.Hooks = { once() {} };
+let initCallback;
+globalThis.Hooks = { once(event, callback) { if (event === "init") initCallback = callback; } };
 globalThis.Actor = class Actor {};
 globalThis.Item = class Item {};
 globalThis.CONFIG = {
@@ -295,4 +296,35 @@ test("includes the fallback when an attack activity has no prepared to-hit label
     { system: { activities: { getByType: () => [{ labels: {} }] } } }
   ];
   assert.equal(getSpellAttackLabel(spells, 6), "varies by spell");
+});
+
+
+test("registers the enricher with the expected syntax and resolves its callback", async () => {
+  const enrichers = [];
+  CONFIG.TextEditor = { enrichers };
+  initCallback();
+
+  assert.equal(enrichers.length, 1);
+  const enricher = enrichers[0];
+  assert.equal(enricher.id, "foundry-spellcasting-enricher.spellcasting");
+  assert.ok(enricher.pattern.test("[[/spellcasting]]"));
+  assert.ok(enricher.pattern.test("[[/spellcasting @Actor.test]]"));
+  assert.equal(enricher.pattern.test("[[/spellcasting-extra]]"), false);
+
+  const actor = new Actor();
+  actor.name = "Test Mage";
+  actor.items = [];
+  globalThis.fromUuid = async uuid => {
+    assert.equal(uuid, "Actor.test");
+    return actor;
+  };
+  const match = "[[/spellcasting @Actor.test]]".match(enricher.pattern);
+  assert.equal(await enricher.enricher(match, {}), null);
+});
+
+test("resolves an Item's parent Actor as implicit enrichment context", async () => {
+  const actor = new Actor();
+  const item = new Item();
+  item.parent = actor;
+  assert.equal(await resolveActor(undefined, item), actor);
 });
