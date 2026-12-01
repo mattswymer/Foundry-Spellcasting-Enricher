@@ -27,14 +27,14 @@ The implicit form uses the Actor supplied by Foundry's enrichment context. The e
 - Creates clickable Foundry Item links for each spell.
 - Uses spell-specific or class-specific spellcasting abilities when available.
 - Displays the ability, dnd5e's prepared class spell attack modifier and save DC when available, and a calculated fallback for spell-specific ability overrides.
-- Displays remaining and maximum slots for the matching spell level, and distinguishes pact slots (for example, `2/3 slots` or `2/2 pact slots`). Innate and at-will spells do not incorrectly show slot counts.
+- Displays remaining and maximum slots for the matching spell level, labels ordinary multiclass slots as shared (for example, `2/3 shared slots`), and distinguishes pact slots (for example, `2/2 pact slots`). Shared pools are printed only once even when multiple class profiles use them. Innate and at-will spells do not incorrectly show slot counts.
 - Rebuilds from current Actor data whenever Foundry enriches the description again.
 
 ## Known limitations
 
 - Spell Item-level and activity-level limited-use labels are rendered when dnd5e prepares a statblock label. Activity-level labels include the activity name when available.
 - Spell attack bonuses use dnd5e's prepared attack-activity labels when available, including applicable roll modifications. If a spell has no attack activity label, the enricher falls back to proficiency plus the relevant ability modifier.
-- Spell slots are read from the Actor's prepared slot data. Pact slots are shown separately; the enricher does not attempt to allocate shared multiclass spell slots back to individual classes.
+- Spell slots are read from the Actor's prepared slot data. Pact slots are shown separately; ordinary shared multiclass slot pools are shown once rather than repeated under each class, and are not attributed to individual classes.
 - The module has not yet been tested in a live Foundry client. Automated Node regression tests are included and run through GitHub Actions when Actions are enabled for the repository.
 
 ## Compatibility target
