@@ -109,9 +109,10 @@ export function getSpellcastingProfile(actor, spell) {
   const classSpellcasting = spellcastingClass?.system?.spellcasting;
   const usesClassAbility = classSpellcasting?.ability === ability;
   const attack = Number(usesClassAbility
-    ? classSpellcasting.attack ?? (proficiency + abilityModifier)
-    : proficiency + abilityModifier + Number(abilityData?.attack?.bonus ?? 0)
-      + Number(actor.conditionRollReduction ?? 0));
+    ? classSpellcasting.attack ?? abilityData?.attack?.value ?? (proficiency + abilityModifier)
+    : abilityData?.attack?.value
+      ?? (proficiency + abilityModifier + Number(abilityData?.attack?.bonus ?? 0)
+        + Number(actor.conditionRollReduction ?? 0)));
   const saveDC = Number(usesClassAbility
     ? classSpellcasting.save ?? abilityData?.dc ?? (8 + proficiency + abilityModifier)
     : abilityData?.dc ?? (8 + proficiency + abilityModifier));
