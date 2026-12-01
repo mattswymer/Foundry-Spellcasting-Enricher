@@ -22,6 +22,8 @@ The implicit form uses the Actor supplied by Foundry's enrichment context. The e
 
 - Reads spell Items directly from the Actor.
 - Groups spells by level and separates profiles by class, spellcasting ability, and spellcasting method.
+- Gives innate and at-will spellcasting distinct headings.
+- Displays dnd5e's own limited-use statblock labels for spells, such as `1/Day` or `Recharge 5–6`, when those labels are defined on the spell Item.
 - Creates clickable Foundry Item links for each spell.
 - Uses spell-specific or class-specific spellcasting abilities when available.
 - Displays the ability, a baseline spell attack modifier, and spell save DC.
@@ -30,7 +32,7 @@ The implicit form uses the Actor supplied by Foundry's enrichment context. The e
 
 ## Known limitations
 
-- Innate spellcasting and per-spell limited-use frequencies are not yet rendered. dnd5e 6.0.6 stores limited-use data on activities rather than in a single uniform spell-level field; this needs separate handling.
+- Activity-specific limited-use costs are not yet rendered. Spell Item-level limited-use labels are supported; activity-level uses require separate handling.
 - The displayed spell attack modifier is proficiency plus the relevant ability modifier. It does not yet include global, activity-specific, or other roll modifications.
 - Spell slots are read from the Actor's shared slot data. Pact-magic and class-specific slot pools are not yet distinguished.
 - The module has not yet been tested in a live Foundry client. Automated Node regression tests are included and run through GitHub Actions when Actions are enabled for the repository.
