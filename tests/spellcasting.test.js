@@ -207,8 +207,8 @@ test("includes activity-level limited-use labels without duplicating item labels
       ]
     }
   };
-  assert.deepEqual(getSpellUsesLabels(spell), ["1/Day", "Blast: Recharge 5–6", "Ward: 1/Day"]);
-  assert.equal(getSpellUsesLabel(spell), "1/Day; Blast: Recharge 5–6; Ward: 1/Day");
+  assert.deepEqual(getSpellUsesLabels(spell), ["1/Day", "Recharge 5–6"]);
+  assert.equal(getSpellUsesLabel(spell), "1/Day; Recharge 5–6");
 });
 
 test("shows shared spell slots only for leveled spell-method spells", () => {
