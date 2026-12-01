@@ -26,15 +26,15 @@ The implicit form uses the Actor supplied by Foundry's enrichment context. The e
 - Displays dnd5e's own limited-use statblock labels for spells, such as `1/Day` or `Recharge 5–6`, when those labels are defined on the spell Item.
 - Creates clickable Foundry Item links for each spell.
 - Uses spell-specific or class-specific spellcasting abilities when available.
-- Displays the ability, a baseline spell attack modifier, and spell save DC.
-- Displays remaining and maximum shared spell slots (for example, `2/3 slots`).
+- Displays the ability, dnd5e's prepared class spell attack modifier and save DC when available, and a calculated fallback for spell-specific ability overrides.
+- Displays remaining and maximum slots for the matching spell level, and distinguishes pact slots (for example, `2/3 slots` or `2/2 pact slots`). Innate and at-will spells do not incorrectly show slot counts.
 - Rebuilds from current Actor data whenever Foundry enriches the description again.
 
 ## Known limitations
 
-- Activity-specific limited-use costs are not yet rendered. Spell Item-level limited-use labels are supported; activity-level uses require separate handling.
+- Spell Item-level and activity-level limited-use labels are rendered when dnd5e prepares a statblock label. Activity labels are currently listed after the spell name without identifying which activity they belong to.
 - Spell attack bonuses use dnd5e's prepared attack-activity labels when available, including applicable roll modifications. If a spell has no attack activity label, the enricher falls back to proficiency plus the relevant ability modifier.
-- Spell slots are read from the Actor's shared slot data. Pact-magic and class-specific slot pools are not yet distinguished.
+- Spell slots are read from the Actor's prepared slot data. Pact slots are shown separately; the enricher does not attempt to allocate shared multiclass spell slots back to individual classes.
 - The module has not yet been tested in a live Foundry client. Automated Node regression tests are included and run through GitHub Actions when Actions are enabled for the repository.
 
 ## Compatibility target
