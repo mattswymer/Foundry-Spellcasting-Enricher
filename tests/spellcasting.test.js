@@ -17,6 +17,7 @@ globalThis.CONFIG = {
 const {
   formatBonus,
   getSpellcastingProfile,
+  getSpellAttackLabel,
   getSpellUsesLabel,
   ordinal,
   resolveActor
@@ -107,4 +108,27 @@ test("reads the dnd5e statblock label for limited-use spells", () => {
     "1/Day"
   );
   assert.equal(getSpellUsesLabel({ system: { uses: {} } }), "");
+});
+
+test("prefers dnd5e activity attack labels over the baseline estimate", () => {
+  const spells = [{
+    system: {
+      activities: {
+        getByType: () => [{ labels: { toHit: "+8" } }]
+      }
+    }
+  }];
+  assert.equal(getSpellAttackLabel(spells, 5), "+8");
+});
+
+test("reports differing activity attack bonuses as spell-specific", () => {
+  const spells = [
+    { system: { activities: { getByType: () => [{ labels: { toHit: "+7" } }] } } },
+    { system: { activities: { getByType: () => [{ labels: { toHit: "+8" } }] } } }
+  ];
+  assert.equal(getSpellAttackLabel(spells, 5), "varies by spell");
+});
+
+test("falls back to proficiency plus ability modifier when no attack activity exists", () => {
+  assert.equal(getSpellAttackLabel([{ system: { activities: { getByType: () => [] } } }], 6), "+6");
 });
