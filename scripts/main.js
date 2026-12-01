@@ -186,7 +186,7 @@ function appendSpellEntries(line, entries, suppressItemUses = false, showUseCoun
       const spent = castUse?.spent ?? Number(spell.system.uses?.spent ?? 0);
       if (Number.isFinite(max) && max > 0) {
         const remaining = Math.max(0, max - (Number.isFinite(spent) ? spent : 0));
-        line.append(document.createTextNode(` (${remaining})`));
+        line.append(document.createTextNode(castUse ? ` (${remaining})` : `(${remaining})`));
       }
     }
   });
