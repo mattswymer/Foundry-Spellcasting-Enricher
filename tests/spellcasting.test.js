@@ -372,3 +372,18 @@ test("keeps separate class and spellcasting-method profiles in the rendered bloc
   };
   assert.equal((allText(block).match(/2\/3 shared slots/g) ?? []).length, 1);
 });
+
+
+test("uses the prepared ability attack value for a spell-specific ability override", () => {
+  const actor = {
+    system: {
+      attributes: { prof: 3 },
+      abilities: { cha: { mod: 4, attack: { bonus: 2, value: 11 }, dc: 16 } }
+    }
+  };
+  const profile = getSpellcastingProfile(actor, {
+    system: { ability: "cha", method: "spell" }
+  });
+  assert.equal(profile.attack, 11);
+  assert.equal(profile.saveDC, 16);
+});
