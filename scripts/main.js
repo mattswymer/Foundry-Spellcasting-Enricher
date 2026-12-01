@@ -5,7 +5,7 @@ Hooks.once("init", () => {
   CONFIG.TextEditor.enrichers ??= [];
   CONFIG.TextEditor.enrichers.push({
     id: ENRICHER_ID,
-    pattern: /\[\[\/spellcasting(?:\s+(?<config>[^\]]+))?\]\]/gi,
+    pattern: /\\[\\[\\/spellcasting(?:\\s+(?<config>[^\\]]+))?\\]\\]/gi,
     enricher: enrichSpellcasting
   });
 });
@@ -44,90 +44,90 @@ export function renderSpellcastingBlock(actor) {
 
   const block = document.createElement("section");
   block.classList.add("spellcasting-enricher", "dnd5e2");
-  const abilityProfiles = new Map();
-  const displayedSlotPools = new Set();
+  const profiles = new Map();
 
   for (const spell of spells) {
     const profile = getSpellcastingProfile(actor, spell);
-    const abilityKey = [profile.classIdentifier, profile.ability].join("|");
-    const methodKey = profile.method || "spell";
-    if (!abilityProfiles.has(abilityKey)) {
-      abilityProfiles.set(abilityKey, { ...profile, methods: new Map() });
-    }
-    const abilityProfile = abilityProfiles.get(abilityKey);
-    if (!abilityProfile.methods.has(methodKey)) {
-      abilityProfile.methods.set(methodKey, { ...profile, spells: [] });
-    }
-    abilityProfile.methods.get(methodKey).spells.push(spell);
+    const key = [profile.classIdentifier, profile.ability].join("|");
+    if (!profiles.has(key)) profiles.set(key, { ...profile, spells: [] });
+    profiles.get(key).spells.push(spell);
   }
 
-  for (const abilityProfile of abilityProfiles.values()) {
+  for (const profile of profiles.values()) {
     const section = document.createElement("div");
     section.classList.add("spellcasting-enricher__profile");
     const intro = document.createElement("p");
     intro.append(document.createTextNode(
-      `The ${abilityProfile.className || actor.name}'s spellcasting ability is ${abilityProfile.abilityLabel} ` +
-      `(spell save DC ${abilityProfile.saveDC}, ${getSpellAttackLabel(
-        [...abilityProfile.methods.values()].flatMap(profile => profile.spells),
-        abilityProfile.attack
-      )} to hit with spell attacks).`
+      `The ${profile.className || actor.name} casts one of the following spells, using ${profile.abilityLabel} as the spellcasting ability (spell save DC ${profile.saveDC}, ${getSpellAttackLabel(profile.spells, profile.attack)} to hit):`
     ));
     section.append(intro);
 
-    for (const profile of abilityProfile.methods.values()) {
-      const headingText = getSpellcastingHeading(profile.method);
-      if (headingText) {
-        const methodHeading = document.createElement("p");
-        const heading = document.createElement("strong");
-        heading.textContent = headingText;
-        methodHeading.append(heading);
-        section.append(methodHeading);
-      }
+    const slotSpells = profile.spells.filter(spell =>
+      ["spell", "pact"].includes(spell.system.method || "spell")
+    );
+    const innateSpells = profile.spells.filter(spell =>
+      ["innate", "atwill"].includes(spell.system.method)
+    );
+    const hasSlotCasting = slotSpells.some(spell => Number(spell.system.level ?? 0) > 0);
+    const innateAtWill = innateSpells.filter(spell => getSpellFrequencyLabel(spell) === "At Will");
+    const innateLimited = innateSpells.filter(spell => getSpellFrequencyLabel(spell) !== "At Will");
 
-      if (["innate", "atwill"].includes(profile.method)) {
-        const frequencyGroups = new Map();
-        for (const spell of profile.spells) {
-          const frequency = getSpellFrequencyLabel(spell);
-          if (!frequencyGroups.has(frequency)) frequencyGroups.set(frequency, []);
-          frequencyGroups.get(frequency).push(spell);
-        }
-        for (const [frequency, entries] of frequencyGroups) {
-          const line = document.createElement("p");
-          const label = document.createElement("strong");
-          label.textContent = profile.method === "atwill" && frequency === "At Will" ? "" : `${frequency}: `;
-          line.append(label);
-          appendSpellEntries(line, entries, true);
-          section.append(line);
-        }
-        continue;
-      }
-
-      const groups = new Map();
-      for (const spell of profile.spells) {
-        const level = Number(spell.system.level ?? 0);
-        if (!groups.has(level)) groups.set(level, []);
-        groups.get(level).push(spell);
-      }
-      for (const [level, entries] of groups) {
-        const line = document.createElement("p");
-        const label = document.createElement("strong");
-        if (level === 0) label.textContent = "Cantrips (at will): ";
-        else {
-          const slotPoolKey = `${profile.method}|${level}`;
-          const slotLabel = displayedSlotPools.has(slotPoolKey)
-            ? ""
-            : getSlotLabel(actor, level, profile.method);
-          if (slotLabel) displayedSlotPools.add(slotPoolKey);
-          label.textContent = `${ordinal(level)} level${slotLabel}: `;
-        }
-        line.append(label);
-        appendSpellEntries(line, entries, false);
-        section.append(line);
-      }
+    const slotGroups = new Map();
+    for (const spell of slotSpells) {
+      const level = Number(spell.system.level ?? 0);
+      if (!slotGroups.has(level)) slotGroups.set(level, []);
+      slotGroups.get(level).push(spell);
     }
+
+    // In a mixed stat block, at-will innate spells are listed with cantrips.
+    if (hasSlotCasting && innateAtWill.length) {
+      if (!slotGroups.has(0)) slotGroups.set(0, []);
+      slotGroups.get(0).push(...innateAtWill);
+    }
+
+    for (const [level, entries] of [...slotGroups].sort((a, b) => a[0] - b[0])) {
+      const line = document.createElement("p");
+      const label = document.createElement("strong");
+      if (level === 0) {
+        label.textContent = hasSlotCasting && innateAtWill.length
+          ? "Cantrips (at-will): "
+          : "Cantrips (at will): ";
+      } else {
+        const slotLabel = getSlotLabel(actor, level, entries.some(spell => spell.system.method === "pact") ? "pact" : "spell");
+        label.textContent = `${ordinal(level)} level${slotLabel}: `;
+      }
+      line.append(label);
+      appendSpellEntries(line, entries, false);
+      section.append(line);
+    }
+
+    if (!hasSlotCasting && innateSpells.length) {
+      // Innate-only Actors use frequency groups for every innate spell, including At Will.
+      appendFrequencyGroups(section, innateSpells);
+    } else if (innateLimited.length) {
+      appendFrequencyGroups(section, innateLimited);
+    }
+
     block.append(section);
   }
   return block;
+}
+
+function appendFrequencyGroups(section, spells) {
+  const groups = new Map();
+  for (const spell of spells) {
+    const frequency = getSpellFrequencyLabel(spell);
+    if (!groups.has(frequency)) groups.set(frequency, []);
+    groups.get(frequency).push(spell);
+  }
+  for (const [frequency, entries] of groups) {
+    const line = document.createElement("p");
+    const label = document.createElement("strong");
+    label.textContent = `${frequency}: `;
+    line.append(label);
+    appendSpellEntries(line, entries, true, true);
+    section.append(line);
+  }
 }
 
 export function getSpellcastingProfile(actor, spell) {
@@ -163,10 +163,16 @@ export function getSpellFrequencyLabel(spell) {
   return spell.system.uses?.label || "At Will";
 }
 
-function appendSpellEntries(line, entries, suppressItemUses = false) {
+function appendSpellEntries(line, entries, suppressItemUses = false, showUseCount = false) {
   entries.forEach((spell, index) => {
     if (index) line.append(document.createTextNode(", "));
     line.append(createSpellLink(spell));
+    if (showUseCount) {
+      const count = Number(spell.system.uses?.max);
+      if (Number.isFinite(count) && count > 0) {
+        line.append(document.createTextNode(`(${count})`));
+      }
+    }
     const activityLabels = getSpellUsesLabels(spell)
       .filter(label => !suppressItemUses || label !== spell.system.uses?.label);
     if (activityLabels.length) {
@@ -200,16 +206,11 @@ export function getSpellAttackLabel(spells, fallback) {
   return attackBonuses.size === 1 ? attackBonuses.values().next().value : "varies by spell";
 }
 
-export function getSpellcastingHeading(method) {
-  return ({
-    atwill: "At-Will Spellcasting.",
-    innate: "Innate Spellcasting.",
-    pact: "Pact Magic.",
-    ritual: "Ritual Spellcasting."
-  })[method] ?? "";
+export function getSpellcastingHeading() {
+  return "";
 }
 
-export function getSlotLabel(actor, level, method) {
+export function getSlotLabel(actor, level, method = "spell") {
   if (!["spell", "pact"].includes(method)) return "";
   const slotData = method === "pact"
     ? actor.system.spells?.pact
@@ -219,8 +220,7 @@ export function getSlotLabel(actor, level, method) {
   const maximum = Number(slotData.max);
   const remaining = Number(slotData.value ?? maximum);
   if (!Number.isFinite(maximum) || maximum <= 0 || !Number.isFinite(remaining)) return "";
-  const poolName = method === "pact" ? " pact" : " shared";
-  return ` (${remaining}/${maximum}${poolName} slots)`;
+  return ` (${remaining}/${maximum} slots)`;
 }
 
 export function getSpellUsesLabels(spell) {
