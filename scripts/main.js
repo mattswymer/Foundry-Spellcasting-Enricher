@@ -62,7 +62,7 @@ function renderSpellcastingBlock(actor) {
       ? "Innate Spellcasting."
       : profile.method === "atwill" ? "At-Will Spellcasting." : "Spellcasting.";
     intro.append(heading, document.createTextNode(
-      ` ${profile.className ? `${profile.className} spellcasting` : actor.name} ability is ${profile.abilityLabel} ` +
+      ` The ${profile.className || actor.name}'s spellcasting ability is ${profile.abilityLabel} ` +
       `(spell save DC ${profile.saveDC}, ${getSpellAttackLabel(profile.spells, profile.attack)} to hit with spell attacks).`
     ));
     section.append(intro);
