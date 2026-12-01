@@ -534,3 +534,53 @@ test("calculates remaining activity castings after uses have been spent", () => 
   const textOf = node => node?.nodeType === "text" ? node.textContent : (node?.textContent ?? "") + (node?.children ?? []).map(textOf).join("");
   assert.ok(textOf(block).includes("3/Day: Command (1)"));
 });
+
+
+test("matches imported spell Items through dnd5e cachedFor when Cast UUIDs still reference the source Actor", () => {
+  const featureId = "7oZE1ULKKG7iV0tD";
+  const charmActivityId = "6bPUhSbPvk3g49no";
+  const commandActivityId = "KoDDQpxc6ZGY8MBG";
+  const dominateActivityId = "LpoZOareCTtJp1rF";
+  const makeSpell = (name, id, level, activityId) => ({
+    type: "spell",
+    name,
+    id,
+    uuid: `Actor.imported.Item.${id}`,
+    flags: { dnd5e: { cachedFor: `.Item.${featureId}.Activity.${activityId}` } },
+    system: { level, method: "spell", uses: {}, activities: [] }
+  });
+  const charm = makeSpell("Charm Person", "charm", 1, charmActivityId);
+  const command = makeSpell("Command", "command", 1, commandActivityId);
+  const dominate = makeSpell("Dominate Person", "dominate", 5, dominateActivityId);
+  const cast = (id, sourceSpellId, uses, level) => ({
+    id,
+    type: "cast",
+    spell: { uuid: `Actor.originalSource.Item.${sourceSpellId}`, ...(level == null ? {} : { level }) },
+    uses
+  });
+  const feature = {
+    type: "feat",
+    id: featureId,
+    system: {
+      activities: new Map([
+        [charmActivityId, cast(charmActivityId, "sourceCharm", { spent: 0, recovery: [] })],
+        [commandActivityId, cast(commandActivityId, "sourceCommand", { spent: 0, max: "3", recovery: [] }, 1)],
+        [dominateActivityId, cast(dominateActivityId, "sourceDominate", { spent: 0, max: "1", recovery: [] }, 5)]
+      ])
+    }
+  };
+  const actor = {
+    name: "Test",
+    items: [charm, command, dominate, feature],
+    system: { attributes: { prof: 2 }, abilities: { int: { mod: 0 } }, spells: {} }
+  };
+  const block = renderSpellcastingBlock(actor);
+  const textOf = node => node?.nodeType === "text"
+    ? node.textContent
+    : (node?.textContent ?? "") + (node?.children ?? []).map(textOf).join("");
+  const lines = collectElements(block, element => element.tagName === "p").map(textOf);
+  assert.ok(lines.includes("At-Will: Charm Person"));
+  assert.ok(lines.includes("3/Day: Command (3)"));
+  assert.ok(lines.includes("1/Day: Dominate Person (1)"));
+  assert.ok(!lines.some(line => /1st level|5th level/.test(line)));
+});
