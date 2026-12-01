@@ -23,7 +23,8 @@ const {
   getSpellUsesLabel,
   getSpellUsesLabels,
   ordinal,
-  resolveActor
+  resolveActor,
+  renderSpellcastingBlock
 } = await import("../scripts/main.js");
 
 test("uses the spell's explicit ability before its class ability", () => {
@@ -204,4 +205,85 @@ test("uses distinct headings for innate, at-will, pact, and ritual methods", () 
   assert.equal(getSpellcastingHeading("pact"), "Pact Magic.");
   assert.equal(getSpellcastingHeading("ritual"), "Ritual Spellcasting.");
   assert.equal(getSpellcastingHeading("spell"), "Spellcasting.");
+});
+
+
+class MockElement {
+  constructor(tagName) {
+    this.tagName = tagName;
+    this.children = [];
+    this.dataset = {};
+    this.classes = [];
+    this.classList = { add: (...names) => this.classes.push(...names) };
+    this.textContent = "";
+  }
+  append(...nodes) { this.children.push(...nodes); }
+}
+globalThis.document = {
+  createElement: tagName => new MockElement(tagName),
+  createTextNode: text => ({ nodeType: "text", textContent: text })
+};
+
+function collectElements(node, predicate, found = []) {
+  if (node && predicate(node)) found.push(node);
+  for (const child of node?.children ?? []) collectElements(child, predicate, found);
+  return found;
+}
+
+test("renders sorted spell levels, clickable Item links, slot counts, and limited-use labels", () => {
+  const actor = {
+    name: "Arcanist",
+    items: [
+      {
+        type: "spell",
+        name: "Shield",
+        uuid: "Actor.test.Item.shield",
+        system: { level: 1, method: "spell", classIdentifier: "wizard", activities: [] }
+      },
+      {
+        type: "spell",
+        name: "Fire Bolt",
+        uuid: "Actor.test.Item.firebolt",
+        system: { level: 0, method: "spell", classIdentifier: "wizard", activities: [] }
+      },
+      {
+        type: "spell",
+        name: "Mage Armor",
+        uuid: "Actor.test.Item.armor",
+        system: { level: 1, method: "spell", classIdentifier: "wizard", uses: { label: "1/Day" }, activities: [] }
+      }
+    ],
+    spellcastingClasses: {
+      wizard: {
+        name: "Wizard",
+        system: { spellcasting: { ability: "int", attack: 7, save: 15 } }
+      }
+    },
+    spellcastingAbility: "int",
+    system: {
+      attributes: { prof: 3 },
+      abilities: { int: { mod: 2, dc: 13 } },
+      spells: { spell1: { value: 2, max: 3 } }
+    }
+  };
+
+  const block = renderSpellcastingBlock(actor);
+  const links = collectElements(block, element => element.tagName === "a");
+  assert.deepEqual(links.map(link => link.textContent), ["Fire Bolt", "Mage Armor", "Shield"]);
+  assert.deepEqual(links.map(link => link.dataset.uuid), [
+    "Actor.test.Item.firebolt",
+    "Actor.test.Item.armor",
+    "Actor.test.Item.shield"
+  ]);
+  assert.ok(links.every(link => link.classes.includes("content-link") && link.dataset.type === "Item"));
+
+  const textContent = node => {
+    if (node?.nodeType === "text") return node.textContent;
+    return (node?.textContent ?? "") + (node?.children ?? []).map(textContent).join("");
+  };
+  const output = textContent(block);
+  assert.match(output, /spell save DC 15, \+7 to hit/);
+  assert.match(output, /Cantrips \(at will\):/);
+  assert.match(output, /1st level \(2\/3 slots\):/);
+  assert.match(output, /Mage Armor \(1\/Day\)/);
 });
