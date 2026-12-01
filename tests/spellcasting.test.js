@@ -183,7 +183,7 @@ test("shows shared spell slots only for leveled spell-method spells", () => {
       }
     }
   };
-  assert.equal(getSlotLabel(actor, 3, "spell"), " (2/3 slots)");
+  assert.equal(getSlotLabel(actor, 3, "spell"), " (2/3 shared slots)");
   assert.equal(getSlotLabel(actor, 3, "innate"), "");
   assert.equal(getSlotLabel(actor, 0, "spell"), "");
 });
@@ -285,7 +285,7 @@ test("renders sorted spell levels, clickable Item links, slot counts, and limite
   const output = textContent(block);
   assert.match(output, /spell save DC 15, \+7 to hit/);
   assert.match(output, /Cantrips \(at will\):/);
-  assert.match(output, /1st level \(2\/3 slots\):/);
+  assert.match(output, /1st level \(2\/3 shared slots\):/);
   assert.match(output, /Mage Armor \(1\/Day\)/);
 });
 
@@ -366,4 +366,9 @@ test("keeps separate class and spellcasting-method profiles in the rendered bloc
     .map(element => element.textContent);
   assert.ok(output.includes("Spellcasting."));
   assert.ok(output.includes("Innate Spellcasting."));
+  const allText = node => {
+    if (node?.nodeType === "text") return node.textContent;
+    return (node?.textContent ?? "") + (node?.children ?? []).map(allText).join("");
+  };
+  assert.equal((allText(block).match(/2\/3 shared slots/g) ?? []).length, 1);
 });
