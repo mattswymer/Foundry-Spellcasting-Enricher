@@ -307,9 +307,10 @@ test("registers the enricher with the expected syntax and resolves its callback"
   assert.equal(enrichers.length, 1);
   const enricher = enrichers[0];
   assert.equal(enricher.id, "foundry-spellcasting-enricher.spellcasting");
-  assert.ok(enricher.pattern.test("[[/spellcasting]]"));
-  assert.ok(enricher.pattern.test("[[/spellcasting @Actor.test]]"));
-  assert.equal(enricher.pattern.test("[[/spellcasting-extra]]"), false);
+  const pattern = new RegExp(enricher.pattern.source, enricher.pattern.flags.replace("g", ""));
+  assert.ok(pattern.test("[[/spellcasting]]"));
+  assert.ok(pattern.test("[[/spellcasting @Actor.test]]"));
+  assert.equal(pattern.test("[[/spellcasting-extra]]"), false);
 
   const actor = new Actor();
   actor.name = "Test Mage";
@@ -318,7 +319,7 @@ test("registers the enricher with the expected syntax and resolves its callback"
     assert.equal(uuid, "Actor.test");
     return actor;
   };
-  const match = "[[/spellcasting @Actor.test]]".match(enricher.pattern);
+  const match = "[[/spellcasting @Actor.test]]".match(pattern);
   assert.equal(await enricher.enricher(match, {}), null);
 });
 
