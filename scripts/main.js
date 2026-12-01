@@ -133,12 +133,15 @@ function createSpellLink(spell) {
 
 export function getSpellAttackLabel(spells, fallback) {
   const attackBonuses = new Set();
+  let hasUnlabeledAttack = false;
   for (const spell of spells) {
     const activities = spell.system.activities?.getByType?.("attack") ?? [];
     for (const activity of activities) {
       if (activity.labels?.toHit) attackBonuses.add(activity.labels.toHit);
+      else hasUnlabeledAttack = true;
     }
   }
+  if (hasUnlabeledAttack) attackBonuses.add(formatBonus(fallback));
   if (!attackBonuses.size) return formatBonus(fallback);
   return attackBonuses.size === 1 ? attackBonuses.values().next().value : "varies by spell";
 }
