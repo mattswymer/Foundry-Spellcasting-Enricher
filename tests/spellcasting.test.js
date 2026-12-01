@@ -19,6 +19,7 @@ const {
   getSpellcastingProfile,
   getSpellAttackLabel,
   getSpellUsesLabel,
+  getSpellUsesLabels,
   ordinal,
   resolveActor
 } = await import("../scripts/main.js");
@@ -131,4 +132,41 @@ test("reports differing activity attack bonuses as spell-specific", () => {
 
 test("falls back to proficiency plus ability modifier when no attack activity exists", () => {
   assert.equal(getSpellAttackLabel([{ system: { activities: { getByType: () => [] } } }], 6), "+6");
+});
+
+test("uses dnd5e's prepared class spell attack and save values", () => {
+  const actor = {
+    spellcastingClasses: {
+      wizard: {
+        name: "Wizard",
+        system: {
+          spellcasting: { ability: "int", attack: 9, save: 17 }
+        }
+      }
+    },
+    system: {
+      attributes: { prof: 3 },
+      abilities: { int: { mod: 4, attack: { bonus: 1 }, dc: 15 } }
+    }
+  };
+  const profile = getSpellcastingProfile(actor, {
+    system: { classIdentifier: "wizard", method: "spell" }
+  });
+  assert.equal(profile.attack, 9);
+  assert.equal(profile.saveDC, 17);
+});
+
+test("includes activity-level limited-use labels without duplicating item labels", () => {
+  const spell = {
+    system: {
+      uses: { label: "1/Day" },
+      activities: [
+        { uses: { label: "Recharge 5–6" } },
+        { uses: { label: "1/Day" } },
+        { uses: {} }
+      ]
+    }
+  };
+  assert.deepEqual(getSpellUsesLabels(spell), ["1/Day", "Recharge 5–6"]);
+  assert.equal(getSpellUsesLabel(spell), "1/Day; Recharge 5–6");
 });
