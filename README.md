@@ -16,27 +16,30 @@ Inside a Journal Entry or another document:
 [[/spellcasting @Actor.UUID]]
 ```
 
-The implicit form uses the Actor supplied by Foundry's enrichment context. The explicit form resolves an Actor UUID (with or without the leading `@`).
+The implicit form uses the Actor supplied by Foundry's enrichment context. The explicit form resolves an Actor UUID (with or without the leading `@`). A non-Actor UUID is rejected.
 
 ## Current functionality
 
 - Reads spell Items directly from the Actor.
-- Groups spells by spell level and creates clickable Foundry Item links.
+- Groups spells by level and separates profiles by class, spellcasting ability, and spellcasting method.
+- Creates clickable Foundry Item links for each spell.
 - Uses spell-specific or class-specific spellcasting abilities when available.
-- Displays the ability, spell attack modifier, and spell save DC.
-- Displays the Actor's maximum slot count for each spell level.
+- Displays the ability, a baseline spell attack modifier, and spell save DC.
+- Displays remaining and maximum shared spell slots (for example, `2/3 slots`).
 - Rebuilds from current Actor data whenever Foundry enriches the description again.
 
 ## Known limitations
 
-- Innate spellcasting and per-spell limited-use frequencies are not yet rendered.
-- Spell attack bonuses from global or action-specific roll bonuses are not yet included. The displayed attack modifier is proficiency plus the relevant ability modifier.
-- Spell slots are shown from the Actor's shared slot data; separate pact-magic or class-specific slot pools are not yet distinguished.
-- The module has not yet been tested in a live Foundry client.
+- Innate spellcasting and per-spell limited-use frequencies are not yet rendered. dnd5e 6.0.6 stores limited-use data on activities rather than in a single uniform spell-level field; this needs separate handling.
+- The displayed spell attack modifier is proficiency plus the relevant ability modifier. It does not yet include global, activity-specific, or other roll modifications.
+- Spell slots are read from the Actor's shared slot data. Pact-magic and class-specific slot pools are not yet distinguished.
+- The module has not yet been tested in a live Foundry client. Automated Node regression tests are included and run through GitHub Actions when Actions are enabled for the repository.
 
 ## Compatibility target
 
 - Foundry VTT 14
 - dnd5e 6.0.6 or later
+
+The enricher callback and context handling follow the Foundry V14 TextEditor API. The dnd5e class and spell data paths were checked against the `release-6.0.6` source.
 
 This is an early development build, not a release-ready installation.
