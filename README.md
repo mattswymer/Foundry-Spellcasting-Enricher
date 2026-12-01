@@ -32,7 +32,7 @@ The implicit form uses the Actor supplied by Foundry's enrichment context. The e
 
 ## Known limitations
 
-- Spell Item-level and activity-level limited-use labels are rendered when dnd5e prepares a statblock label. Activity labels are currently listed after the spell name without identifying which activity they belong to.
+- Spell Item-level and activity-level limited-use labels are rendered when dnd5e prepares a statblock label. Activity-level labels include the activity name when available.
 - Spell attack bonuses use dnd5e's prepared attack-activity labels when available, including applicable roll modifications. If a spell has no attack activity label, the enricher falls back to proficiency plus the relevant ability modifier.
 - Spell slots are read from the Actor's prepared slot data. Pact slots are shown separately; the enricher does not attempt to allocate shared multiclass spell slots back to individual classes.
 - The module has not yet been tested in a live Foundry client. Automated Node regression tests are included and run through GitHub Actions when Actions are enabled for the repository.
