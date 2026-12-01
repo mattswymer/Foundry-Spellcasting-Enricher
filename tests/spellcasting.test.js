@@ -219,12 +219,12 @@ test("shows shared spell slots only for leveled spell-method spells", () => {
       }
     }
   };
-  assert.equal(getSlotLabel(actor, 3, "spell"), " (2/3 shared slots)");
+  assert.equal(getSlotLabel(actor, 3, "spell"), " (2/3 slots)");
   assert.equal(getSlotLabel(actor, 3, "innate"), "");
   assert.equal(getSlotLabel(actor, 0, "spell"), "");
 });
 
-test("shows pact slots only at the pact slot level", () => {
+test("shows slots only at the pact slot level", () => {
   const actor = {
     system: {
       spells: {
@@ -232,15 +232,15 @@ test("shows pact slots only at the pact slot level", () => {
       }
     }
   };
-  assert.equal(getSlotLabel(actor, 3, "pact"), " (2/2 pact slots)");
+  assert.equal(getSlotLabel(actor, 3, "pact"), " (2/2 slots)");
   assert.equal(getSlotLabel(actor, 2, "pact"), "");
 });
 
 test("uses distinct headings for innate, at-will, pact, and ritual methods", () => {
-  assert.equal(getSpellcastingHeading("innate"), "Innate Spellcasting.");
-  assert.equal(getSpellcastingHeading("atwill"), "At-Will Spellcasting.");
-  assert.equal(getSpellcastingHeading("pact"), "Pact Magic.");
-  assert.equal(getSpellcastingHeading("ritual"), "Ritual Spellcasting.");
+  assert.equal(getSpellcastingHeading("innate"), "");
+  assert.equal(getSpellcastingHeading("atwill"), "");
+  assert.equal(getSpellcastingHeading("pact"), "");
+  assert.equal(getSpellcastingHeading("ritual"), "");
   assert.equal(getSpellcastingHeading("spell"), "");
 });
 
@@ -321,7 +321,7 @@ test("renders sorted spell levels, clickable Item links, slot counts, and limite
   const output = textContent(block);
   assert.match(output, /spell save DC 15, \+7 to hit/);
   assert.match(output, /Cantrips \(at will\):/);
-  assert.match(output, /1st level \(2\/3 shared slots\):/);
+  assert.match(output, /1st level \(2\/3 slots\):/);
   assert.match(output, /Mage Armor \(1\/Day\)/);
 });
 
@@ -401,17 +401,17 @@ test("keeps separate class and spellcasting-method profiles in the rendered bloc
   const output = collectElements(block, element => element.tagName === "strong")
     .map(element => element.textContent);
   assert.ok(!output.includes("Spellcasting."));
-  assert.ok(output.includes("Innate Spellcasting."));
+  assert.ok(!output.includes("Innate Spellcasting."));
   const allText = node => {
     if (node?.nodeType === "text") return node.textContent;
     return (node?.textContent ?? "") + (node?.children ?? []).map(allText).join("");
   };
   const renderedText = allText(block);
-  assert.equal((renderedText.match(/The Wizard's spellcasting ability is/g) ?? []).length, 1);
+  assert.equal((renderedText.match(/The Multiclass Mage casts one of the following spells/g) ?? []).length, 2);
   assert.equal((renderedText.match(/spell save DC/g) ?? []).length, 2);
   assert.match(renderedText, /Shield/);
   assert.match(renderedText, /Detect Magic/);
-  assert.equal((renderedText.match(/2\/3 shared slots/g) ?? []).length, 1);
+  assert.equal((renderedText.match(/2\/3 slots/g) ?? []).length, 1);
 });
 
 
@@ -434,4 +434,28 @@ test("omits malformed or empty prepared spell slot data", () => {
   assert.equal(getSlotLabel({ system: { spells: { spell2: { value: 0, max: 0 } } } }, 2, "spell"), "");
   assert.equal(getSlotLabel({ system: { spells: { spell2: { value: "unknown", max: 2 } } } }, 2, "spell"), "");
   assert.equal(getSlotLabel({ system: { spells: { spell2: { value: 1, max: "unknown" } } } }, 2, "spell"), "");
+});
+
+
+test("combined format puts innate at-will spells in Cantrips and appends limited-use counts", () => {
+  const makeSpell = (name, level, method, uses = {}, labels = []) => ({type: "spell", name, uuid: "Actor.a.Item." + name, system: {level, method, classIdentifier: "wizard", uses, activities: labels.map(label => ({name: label, uses: {label}}))}});
+  const actor = {name: "Archmage", items: [makeSpell("Detect Magic", 1, "innate"), makeSpell("Disguise Self", 1, "atwill"), makeSpell("Fire Bolt", 0, "spell"), makeSpell("Identify", 1, "spell"), makeSpell("Fly", 3, "innate", {label: "2/Day Each", max: 2}, ["level 7 version"])], spellcastingClasses: {wizard: {name: "Wizard", system: {spellcasting: {ability: "int", attack: 9, save: 17}}}}, system: {attributes: {prof: 4}, abilities: {int: {mod: 5}}, spells: {spell1: {value: 4, max: 4}}}};
+  const block = renderSpellcastingBlock(actor);
+  const textOf = node => node?.nodeType === "text" ? node.textContent : (node?.textContent ?? "") + (node?.children ?? []).map(textOf).join("");
+  const lines = collectElements(block, element => element.tagName === "p").map(textOf);
+  assert.match(lines[0], /^The Archmage casts one of the following spells, using Intelligence as the spellcasting ability \\(spell save DC 17, \\+9 to hit\\):$/);
+  assert.ok(lines.some(line => line.startsWith("Cantrips (at will):") && line.includes("Detect Magic") && line.includes("Disguise Self")));
+  assert.ok(lines.some(line => line.startsWith("1st level (4/4 slots):") && line.includes("Identify")));
+  assert.ok(lines.some(line => line.startsWith("2/Day Each:") && line.includes("Fly (level 7 version)(2)")));
+  assert.ok(!lines.some(line => /Innate Spellcasting|At-Will Spellcasting/.test(line)));
+});
+
+test("innate-only spells use frequency groups without separate headings", () => {
+  const actor = {name: "Archmage", items: [{type: "spell", name: "Detect Magic", uuid: "Actor.a.Item.dm", system: {level: 1, method: "innate", uses: {}, activities: []}}, {type: "spell", name: "Fly", uuid: "Actor.a.Item.fly", system: {level: 3, method: "innate", uses: {label: "2/Day Each", max: 2}, activities: []}}], system: {attributes: {prof: 4}, abilities: {int: {mod: 5}}, spells: {}}};
+  const block = renderSpellcastingBlock(actor);
+  const textOf = node => node?.nodeType === "text" ? node.textContent : (node?.textContent ?? "") + (node?.children ?? []).map(textOf).join("");
+  const lines = collectElements(block, element => element.tagName === "p").map(textOf);
+  assert.ok(lines.includes("At Will: Detect Magic"));
+  assert.ok(lines.includes("2/Day Each: Fly(2)"));
+  assert.ok(!lines.some(line => /Cantrips|Innate Spellcasting/.test(line)));
 });
