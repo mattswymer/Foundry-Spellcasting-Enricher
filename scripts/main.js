@@ -166,10 +166,11 @@ export function getSlotLabel(actor, level, method) {
   const slotData = method === "pact"
     ? actor.system.spells?.pact
     : actor.system.spells?.[`spell${level}`];
-  if (!slotData || Number(slotData.max ?? 0) <= 0) return "";
+  if (!slotData) return "";
   if (slotData.level != null && Number(slotData.level) !== level) return "";
   const maximum = Number(slotData.max);
   const remaining = Number(slotData.value ?? maximum);
+  if (!Number.isFinite(maximum) || maximum <= 0 || !Number.isFinite(remaining)) return "";
   const poolName = method === "pact" ? " pact" : " shared";
   return ` (${remaining}/${maximum}${poolName} slots)`;
 }
