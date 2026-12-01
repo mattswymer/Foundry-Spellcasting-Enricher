@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build Foundry package
+        id: package
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          MANIFEST_VERSION="$(node -p "require('./module.json').version")"
+          if [ "$VERSION" != "$MANIFEST_VERSION" ]; then
+            echo "Tag $VERSION does not match module.json version $MANIFEST_VERSION"
+            exit 1
+          fi
+          DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/module.zip"
+          jq --arg download "$DOWNLOAD_URL" '.download = $download' module.json > release-module.json
+          mkdir -p package
+          cp release-module.json package/module.json
+          cp -r scripts styles package/
+          cp README.md package/
+          cd package
+          zip -r ../module.zip .
+          cd ..
+          mv release-module.json module.json
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Spellcasting Enricher v${{ steps.package.outputs.version }}
+          generate_release_notes: true
+          make_latest: true
+          files: |
+            module.zip
+            module.json
