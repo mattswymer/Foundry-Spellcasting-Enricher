@@ -469,7 +469,7 @@ test("reads limited-use labels from Cast activities on other Actor items", () =>
   assert.deepEqual(getSpellUsesLabels(spell, actor), ["2/Day"]);
   const block = renderSpellcastingBlock({ ...actor, name: "Lysanthir bry'Vaerias", spellcastingAbility: "cha", system: { attributes: { prof: 6 }, abilities: { cha: { mod: 5 } }, spells: {} } });
   const textOf = node => node?.nodeType === "text" ? node.textContent : (node?.textContent ?? "") + (node?.children ?? []).map(textOf).join("");
-  assert.ok(textOf(block).includes("Fireball (2/Day)"));
+  assert.ok(textOf(block).includes("2/Day: Fireball (2)"));
 });
 
 test("reads activity labels from Map values rather than Map entry tuples", () => {
