@@ -1,15 +1,15 @@
-name: Release
+name: Publish latest package
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -24,33 +24,22 @@ jobs:
         run: npm test
 
       - name: Build Foundry package
-        id: package
-        shell: bash
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          MANIFEST_VERSION="$(node -p "require('./module.json').version")"
-          if [ "$VERSION" != "$MANIFEST_VERSION" ]; then
-            echo "Tag $VERSION does not match module.json version $MANIFEST_VERSION"
-            exit 1
-          fi
-          DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/module.zip"
-          jq --arg download "$DOWNLOAD_URL" '.download = $download' module.json > release-module.json
           mkdir -p package
-          cp release-module.json package/module.json
+          cp module.json package/
           cp -r scripts styles package/
           cp README.md package/
           cd package
           zip -r ../module.zip .
           cd ..
-          mv release-module.json module.json
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Publish release assets
+      - name: Publish rolling package download
         uses: softprops/action-gh-release@v2
         with:
-          name: Spellcasting Enricher v${{ steps.package.outputs.version }}
-          generate_release_notes: true
-          make_latest: true
-          files: |
-            module.zip
-            module.json
+          tag_name: latest
+          name: Latest development build
+          target_commitish: main
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: module.zip
