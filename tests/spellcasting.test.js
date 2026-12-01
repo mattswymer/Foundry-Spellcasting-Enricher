@@ -287,3 +287,12 @@ test("renders sorted spell levels, clickable Item links, slot counts, and limite
   assert.match(output, /1st level \(2\/3 slots\):/);
   assert.match(output, /Mage Armor \(1\/Day\)/);
 });
+
+
+test("includes the fallback when an attack activity has no prepared to-hit label", () => {
+  const spells = [
+    { system: { activities: { getByType: () => [{ labels: { toHit: "+8" } }] } } },
+    { system: { activities: { getByType: () => [{ labels: {} }] } } }
+  ];
+  assert.equal(getSpellAttackLabel(spells, 6), "varies by spell");
+});
