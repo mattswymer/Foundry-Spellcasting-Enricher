@@ -36,7 +36,7 @@ export async function resolveActor(config, relativeTo) {
   return null;
 }
 
-export function renderSpellcastingBlock(actor) {
+export async function renderSpellcastingBlock(actor) {
   const spells = actor.items
     .filter(item => item.type === "spell")
     .sort((a, b) => (a.system.level ?? 0) - (b.system.level ?? 0) || a.name.localeCompare(b.name));
@@ -102,13 +102,13 @@ export function renderSpellcastingBlock(actor) {
         label.textContent = `${ordinal(level)} level${slotLabel}: `;
       }
       line.append(label);
-      appendSpellEntries(line, entries, false, false, actor);
+      await appendSpellEntries(line, entries, false, false, actor);
       section.append(line);
     }
 
     if (frequencySpells.length) {
       // Activity-linked spells and innate spells use their configured frequency groups.
-      appendFrequencyGroups(section, frequencySpells, actor);
+      await appendFrequencyGroups(section, frequencySpells, actor);
     }
 
     block.append(section);
@@ -116,7 +116,7 @@ export function renderSpellcastingBlock(actor) {
   return block;
 }
 
-function appendFrequencyGroups(section, spells, actor) {
+async function appendFrequencyGroups(section, spells, actor) {
   const groups = new Map();
   for (const spell of spells) {
     const frequency = getCastActivitySpellFrequency(actor, spell)?.frequency || getSpellFrequencyLabel(spell);
@@ -128,7 +128,7 @@ function appendFrequencyGroups(section, spells, actor) {
     const label = document.createElement("strong");
     label.textContent = `${frequency}: `;
     line.append(label);
-    appendSpellEntries(line, entries, true, true, actor);
+    await appendSpellEntries(line, entries, true, true, actor);
     section.append(line);
   }
 }
@@ -166,10 +166,10 @@ export function getSpellFrequencyLabel(spell) {
   return spell.system.uses?.label || "At Will";
 }
 
-function appendSpellEntries(line, entries, suppressItemUses = false, showUseCount = false, actor = null) {
-  entries.forEach((spell, index) => {
+async function appendSpellEntries(line, entries, suppressItemUses = false, showUseCount = false, actor = null) {
+  for (const [index, spell] of entries.entries()) {
     if (index) line.append(document.createTextNode(", "));
-    line.append(createSpellLink(spell));
+    line.append(await createSpellLink(spell, actor));
     const activityLabels = getSpellUsesLabels(spell)
       .filter(label => !suppressItemUses || label !== spell.system.uses?.label);
     const linkedCastData = getLinkedCastActivityData(actor, spell);
@@ -189,17 +189,12 @@ function appendSpellEntries(line, entries, suppressItemUses = false, showUseCoun
         line.append(document.createTextNode(castUse ? ` (${remaining})` : `(${remaining})`));
       }
     }
-  });
+  }
 }
 
-function createSpellLink(spell) {
-  const link = document.createElement("a");
-  link.classList.add("content-link");
-  link.dataset.uuid = spell.uuid;
-  link.dataset.link = "true";
-  link.dataset.type = "Item";
-  link.textContent = spell.name;
-  return link;
+async function createSpellLink(spell, actor) {
+  const enriched = await TextEditor.enrichHTML(`[[/item ${spell.uuid}]]`, { relativeTo: actor });
+  return document.createRange().createContextualFragment(enriched);
 }
 
 export function getSpellAttackLabel(spells, fallback) {
