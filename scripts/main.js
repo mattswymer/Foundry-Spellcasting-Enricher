@@ -89,9 +89,7 @@ export function renderSpellcastingBlock(actor) {
       const line = document.createElement("p");
       const label = document.createElement("strong");
       if (level === 0) {
-        label.textContent = hasSlotCasting && innateAtWill.length
-          ? "Cantrips (at-will): "
-          : "Cantrips (at will): ";
+        label.textContent = "Cantrips (at will): ";
       } else {
         const slotLabel = getSlotLabel(actor, level, entries.some(spell => spell.system.method === "pact") ? "pact" : "spell");
         label.textContent = `${ordinal(level)} level${slotLabel}: `;
@@ -167,16 +165,16 @@ function appendSpellEntries(line, entries, suppressItemUses = false, showUseCoun
   entries.forEach((spell, index) => {
     if (index) line.append(document.createTextNode(", "));
     line.append(createSpellLink(spell));
+    const activityLabels = getSpellUsesLabels(spell)
+      .filter(label => !suppressItemUses || label !== spell.system.uses?.label);
+    if (activityLabels.length) {
+      line.append(document.createTextNode(` (${activityLabels.join("; ")})`));
+    }
     if (showUseCount) {
       const count = Number(spell.system.uses?.max);
       if (Number.isFinite(count) && count > 0) {
         line.append(document.createTextNode(`(${count})`));
       }
-    }
-    const activityLabels = getSpellUsesLabels(spell)
-      .filter(label => !suppressItemUses || label !== spell.system.uses?.label);
-    if (activityLabels.length) {
-      line.append(document.createTextNode(` (${activityLabels.join("; ")})`));
     }
   });
 }
