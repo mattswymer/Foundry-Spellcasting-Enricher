@@ -17,6 +17,7 @@ globalThis.CONFIG = {
 const {
   formatBonus,
   getSpellcastingProfile,
+  getSlotLabel,
   getSpellAttackLabel,
   getSpellUsesLabel,
   getSpellUsesLabels,
@@ -169,4 +170,29 @@ test("includes activity-level limited-use labels without duplicating item labels
   };
   assert.deepEqual(getSpellUsesLabels(spell), ["1/Day", "Recharge 5–6"]);
   assert.equal(getSpellUsesLabel(spell), "1/Day; Recharge 5–6");
+});
+
+test("shows shared spell slots only for leveled spell-method spells", () => {
+  const actor = {
+    system: {
+      spells: {
+        spell3: { value: 2, max: 3, type: "spell" }
+      }
+    }
+  };
+  assert.equal(getSlotLabel(actor, 3, "spell"), " (2/3 slots)");
+  assert.equal(getSlotLabel(actor, 3, "innate"), "");
+  assert.equal(getSlotLabel(actor, 0, "spell"), " (2/3 slots)");
+});
+
+test("shows pact slots only at the pact slot level", () => {
+  const actor = {
+    system: {
+      spells: {
+        pact: { value: 2, max: 2, level: 3, type: "pact" }
+      }
+    }
+  };
+  assert.equal(getSlotLabel(actor, 3, "pact"), " (2/2 pact slots)");
+  assert.equal(getSlotLabel(actor, 2, "pact"), "");
 });
