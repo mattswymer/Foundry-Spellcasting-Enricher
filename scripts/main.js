@@ -95,15 +95,15 @@ export function renderSpellcastingBlock(actor) {
         label.textContent = `${ordinal(level)} level${slotLabel}: `;
       }
       line.append(label);
-      appendSpellEntries(line, entries, false);
+      appendSpellEntries(line, entries, false, false, actor);
       section.append(line);
     }
 
     if (!hasSlotCasting && innateSpells.length) {
       // Innate-only Actors use frequency groups for every innate spell, including At Will.
-      appendFrequencyGroups(section, innateSpells);
+      appendFrequencyGroups(section, innateSpells, actor);
     } else if (innateLimited.length) {
-      appendFrequencyGroups(section, innateLimited);
+      appendFrequencyGroups(section, innateLimited, actor);
     }
 
     block.append(section);
@@ -111,7 +111,7 @@ export function renderSpellcastingBlock(actor) {
   return block;
 }
 
-function appendFrequencyGroups(section, spells) {
+function appendFrequencyGroups(section, spells, actor) {
   const groups = new Map();
   for (const spell of spells) {
     const frequency = getSpellFrequencyLabel(spell);
@@ -123,7 +123,7 @@ function appendFrequencyGroups(section, spells) {
     const label = document.createElement("strong");
     label.textContent = `${frequency}: `;
     line.append(label);
-    appendSpellEntries(line, entries, true, true);
+    appendSpellEntries(line, entries, true, true, actor);
     section.append(line);
   }
 }
@@ -161,11 +161,11 @@ export function getSpellFrequencyLabel(spell) {
   return spell.system.uses?.label || "At Will";
 }
 
-function appendSpellEntries(line, entries, suppressItemUses = false, showUseCount = false) {
+function appendSpellEntries(line, entries, suppressItemUses = false, showUseCount = false, actor = null) {
   entries.forEach((spell, index) => {
     if (index) line.append(document.createTextNode(", "));
     line.append(createSpellLink(spell));
-    const activityLabels = getSpellUsesLabels(spell)
+    const activityLabels = getSpellUsesLabels(spell, actor)
       .filter(label => !suppressItemUses || label !== spell.system.uses?.label);
     if (activityLabels.length) {
       line.append(document.createTextNode(` (${activityLabels.join("; ")})`));
@@ -221,16 +221,33 @@ export function getSlotLabel(actor, level, method = "spell") {
   return ` (${remaining}/${maximum} slots)`;
 }
 
-export function getSpellUsesLabels(spell) {
+export function getSpellUsesLabels(spell, actor = null) {
   const labels = new Set();
-  const itemLabel = spell.system.uses?.label;
-  if (itemLabel) labels.add(itemLabel);
-  for (const activity of spell.system.activities ?? []) {
-    const label = activity.uses?.label;
-    if (!label) continue;
-    labels.add(label);
+  const addUsesLabel = subject => {
+    const label = subject?.uses?.label;
+    if (label) labels.add(label);
+  };
+  addUsesLabel(spell.system);
+  for (const activity of getActivities(spell)) addUsesLabel(activity);
+  // Cast activities can live on a feature or item and point to a separate Spell Item.
+  if (actor && spell.uuid) {
+    for (const item of actor.items ?? []) {
+      for (const activity of getActivities(item)) {
+        if (activity.type !== "cast" || activity.spell?.uuid !== spell.uuid) continue;
+        addUsesLabel(activity);
+      }
+    }
   }
   return [...labels];
+}
+
+function getActivities(item) {
+  const activities = item?.system?.activities;
+  if (!activities) return [];
+  if (Array.isArray(activities)) return activities;
+  if (typeof activities.values === "function") return [...activities.values()];
+  if (Array.isArray(activities.contents)) return activities.contents;
+  return [];
 }
 
 export function getSpellUsesLabel(spell) {
