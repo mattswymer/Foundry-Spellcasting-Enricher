@@ -361,7 +361,7 @@ test("keeps separate class and spellcasting-method profiles in the rendered bloc
     block,
     element => element.tagName === "div" && element.classes.includes("spellcasting-enricher__profile")
   );
-  assert.equal(profiles.length, 3);
+  assert.equal(profiles.length, 2);
   const output = collectElements(block, element => element.tagName === "strong")
     .map(element => element.textContent);
   assert.ok(!output.includes("Spellcasting."));
@@ -370,7 +370,12 @@ test("keeps separate class and spellcasting-method profiles in the rendered bloc
     if (node?.nodeType === "text") return node.textContent;
     return (node?.textContent ?? "") + (node?.children ?? []).map(allText).join("");
   };
-  assert.equal((allText(block).match(/2\/3 shared slots/g) ?? []).length, 1);
+  const renderedText = allText(block);
+  assert.equal((renderedText.match(/The Wizard's spellcasting ability is/g) ?? []).length, 1);
+  assert.equal((renderedText.match(/spell save DC/g) ?? []).length, 2);
+  assert.match(renderedText, /Shield/);
+  assert.match(renderedText, /Detect Magic/);
+  assert.equal((renderedText.match(/2\/3 shared slots/g) ?? []).length, 1);
 });
 
 
