@@ -152,7 +152,7 @@ export function getSlotLabel(actor, level, method) {
     ? actor.system.spells?.pact
     : actor.system.spells?.[`spell${level}`];
   if (!slotData || Number(slotData.max ?? 0) <= 0) return "";
-  if (method === "pact" && Number(slotData.level ?? 0) !== level) return "";
+  if (slotData.level != null && Number(slotData.level) !== level) return "";
   const maximum = Number(slotData.max);
   const remaining = Number(slotData.value ?? maximum);
   const poolName = method === "pact" ? " pact" : "";
