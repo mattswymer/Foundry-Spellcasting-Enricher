@@ -62,15 +62,22 @@ export function renderSpellcastingBlock(actor) {
     ));
     section.append(intro);
 
+    const activityFrequencySpells = profile.spells.filter(spell =>
+      getCastActivitySpellFrequency(actor, spell) !== null
+    );
+    const activityFrequencySet = new Set(activityFrequencySpells);
     const slotSpells = profile.spells.filter(spell =>
-      ["spell", "pact"].includes(spell.system.method || "spell")
+      ["spell", "pact"].includes(spell.system.method || "spell") && !activityFrequencySet.has(spell)
     );
     const innateSpells = profile.spells.filter(spell =>
-      ["innate", "atwill"].includes(spell.system.method)
+      ["innate", "atwill"].includes(spell.system.method) && !activityFrequencySet.has(spell)
     );
     const hasSlotCasting = slotSpells.some(spell => Number(spell.system.level ?? 0) > 0);
     const innateAtWill = innateSpells.filter(spell => getSpellFrequencyLabel(spell) === "At Will");
     const innateLimited = innateSpells.filter(spell => getSpellFrequencyLabel(spell) !== "At Will");
+    const frequencySpells = hasSlotCasting
+      ? [...activityFrequencySpells, ...innateLimited]
+      : [...activityFrequencySpells, ...innateSpells];
 
     const slotGroups = new Map();
     for (const spell of slotSpells) {
@@ -99,11 +106,9 @@ export function renderSpellcastingBlock(actor) {
       section.append(line);
     }
 
-    if (!hasSlotCasting && innateSpells.length) {
-      // Innate-only Actors use frequency groups for every innate spell, including At Will.
-      appendFrequencyGroups(section, innateSpells, actor);
-    } else if (innateLimited.length) {
-      appendFrequencyGroups(section, innateLimited, actor);
+    if (frequencySpells.length) {
+      // Activity-linked spells and innate spells use their configured frequency groups.
+      appendFrequencyGroups(section, frequencySpells, actor);
     }
 
     block.append(section);
@@ -165,15 +170,23 @@ function appendSpellEntries(line, entries, suppressItemUses = false, showUseCoun
   entries.forEach((spell, index) => {
     if (index) line.append(document.createTextNode(", "));
     line.append(createSpellLink(spell));
-    const activityLabels = getSpellUsesLabels(spell, actor)
+    const activityLabels = getSpellUsesLabels(spell)
       .filter(label => !suppressItemUses || label !== spell.system.uses?.label);
-    if (activityLabels.length) {
-      line.append(document.createTextNode(` (${activityLabels.join("; ")})`));
+    const linkedCastData = getLinkedCastActivityData(actor, spell);
+    const linkedCastLabels = linkedCastData
+      .filter(entry => entry.frequency && !(showUseCount && entry.max > 0))
+      .map(entry => entry.frequency);
+    const labels = [...new Set([...activityLabels, ...linkedCastLabels])];
+    if (labels.length) {
+      line.append(document.createTextNode(` (${labels.join("; ")})`));
     }
     if (showUseCount) {
-      const count = Number(spell.system.uses?.max);
-      if (Number.isFinite(count) && count > 0) {
-        line.append(document.createTextNode(`(${count})`));
+      const castUse = linkedCastData.find(entry => entry.max > 0);
+      const max = castUse?.max ?? Number(spell.system.uses?.max);
+      const spent = castUse?.spent ?? Number(spell.system.uses?.spent ?? 0);
+      if (Number.isFinite(max) && max > 0) {
+        const remaining = Math.max(0, max - (Number.isFinite(spent) ? spent : 0));
+        line.append(document.createTextNode(` (${remaining})`));
       }
     }
   });
@@ -229,16 +242,55 @@ export function getSpellUsesLabels(spell, actor = null) {
   };
   addUsesLabel(spell.system);
   for (const activity of getActivities(spell)) addUsesLabel(activity);
-  // Cast activities can live on a feature or item and point to a separate Spell Item.
-  if (actor && spell.uuid) {
-    for (const item of getCollectionValues(actor.items)) {
-      for (const activity of getActivities(item)) {
-        if (activity.type !== "cast" || activity.spell?.uuid !== spell.uuid) continue;
-        addUsesLabel(activity);
-      }
-    }
+  for (const entry of getLinkedCastActivityData(actor, spell)) {
+    if (entry.frequency) labels.add(entry.frequency);
   }
   return [...labels];
+}
+
+function getLinkedCastActivityData(actor, spell) {
+  if (!actor || !spell?.uuid) return [];
+  const matches = [];
+  for (const item of getCollectionValues(actor.items)) {
+    for (const activity of getActivities(item)) {
+      if (activity.type !== "cast" || activity.spell?.uuid !== spell.uuid) continue;
+      const uses = activity.uses ?? {};
+      const max = Number(uses.max);
+      const hasMax = Number.isFinite(max) && max > 0;
+      const spentValue = Number(uses.spent ?? 0);
+      const spent = Number.isFinite(spentValue) ? spentValue : 0;
+      let frequency = uses.label || "";
+      if (hasMax && !frequency) {
+        const recovery = getCollectionValues(uses.recovery)[0];
+        const period = recovery?.period;
+        const periodLabels = {
+          sr: "Short Rest",
+          lr: "Long Rest",
+          day: "Day",
+          dawn: "Dawn",
+          dusk: "Dusk",
+          initiative: "Initiative",
+          turnStart: "Turn",
+          turnEnd: "Turn",
+          turn: "Turn"
+        };
+        if (period === "recharge") {
+          frequency = `${max}/Recharge ${recovery.formula || "6"}`;
+        } else {
+          // Activity-use pools without an explicit recovery period use the common daily statblock convention.
+          frequency = `${max}/${periodLabels[period] || "Day"}`;
+        }
+      } else if (!hasMax && activity.spell?.level == null) {
+        frequency = "At-Will";
+      }
+      if (frequency || hasMax) matches.push({ activity, frequency, max: hasMax ? max : 0, spent });
+    }
+  }
+  return matches;
+}
+
+function getCastActivitySpellFrequency(actor, spell) {
+  return getLinkedCastActivityData(actor, spell).find(entry => entry.frequency) ?? null;
 }
 
 function getActivities(item) {
