@@ -182,7 +182,7 @@ test("shows shared spell slots only for leveled spell-method spells", () => {
   };
   assert.equal(getSlotLabel(actor, 3, "spell"), " (2/3 slots)");
   assert.equal(getSlotLabel(actor, 3, "innate"), "");
-  assert.equal(getSlotLabel(actor, 0, "spell"), " (2/3 slots)");
+  assert.equal(getSlotLabel(actor, 0, "spell"), "");
 });
 
 test("shows pact slots only at the pact slot level", () => {
