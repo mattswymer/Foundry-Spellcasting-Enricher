@@ -17,6 +17,7 @@ globalThis.CONFIG = {
 const {
   formatBonus,
   getSpellcastingProfile,
+  getSpellUsesLabel,
   ordinal,
   resolveActor
 } = await import("../scripts/main.js");
@@ -98,4 +99,12 @@ test("formats bonuses and ordinal spell levels", () => {
   assert.equal(ordinal(3), "3rd");
   assert.equal(ordinal(11), "11th");
   assert.equal(ordinal(23), "23rd");
+});
+
+test("reads the dnd5e statblock label for limited-use spells", () => {
+  assert.equal(
+    getSpellUsesLabel({ system: { uses: { label: "1/Day" } } }),
+    "1/Day"
+  );
+  assert.equal(getSpellUsesLabel({ system: { uses: {} } }), "");
 });
