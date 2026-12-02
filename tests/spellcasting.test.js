@@ -196,6 +196,40 @@ test("groups innate and at-will spells by frequency rather than spell level", as
   assert.ok(!lines.some(line => /1st level|2nd level|3rd level/.test(line)));
 });
 
+test("orders innate frequency groups At Will, then highest daily uses first", async () => {
+  const makeSpell = (name, frequency) => ({
+    type: "spell",
+    name,
+    uuid: `Actor.test.Item.${name.toLowerCase().replaceAll(" ", "-")}`,
+    system: { level: 1, method: "innate", uses: frequency ? { label: frequency } : {}, activities: [] }
+  });
+  const actor = {
+    name: "Guinevere Crewe",
+    items: [
+      makeSpell("Command", "1/Day"),
+      makeSpell("Suggestion", "2/Day"),
+      makeSpell("Charm Person", "At Will"),
+      makeSpell("Dissonant Whispers", "3/Day"),
+      makeSpell("Light", "")
+    ],
+    system: {
+      attributes: { prof: 4 },
+      abilities: { cha: { mod: 5 } },
+      spells: {}
+    }
+  };
+
+  const block = await renderSpellcastingBlock(actor);
+  const paragraphs = collectElements(block, element => element.tagName === "p");
+  const lines = paragraphs.map(element => element.children.map(child =>
+    child?.nodeType === "text" ? child.textContent : child?.textContent ?? ""
+  ).join(""));
+  const frequencyLines = lines.filter(line => /^(At Will|\\d+\\/Day):/.test(line));
+  assert.deepEqual(frequencyLines.map(line => line.split(":")[0]), [
+    "At Will", "3/Day", "2/Day", "1/Day"
+  ]);
+});
+
 test("includes activity-level limited-use labels without duplicating item labels", () => {
   const spell = {
     system: {
