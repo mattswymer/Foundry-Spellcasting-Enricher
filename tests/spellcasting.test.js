@@ -224,7 +224,7 @@ test("orders innate frequency groups At Will, then highest daily uses first", as
   const lines = paragraphs.map(element => element.children.map(child =>
     child?.nodeType === "text" ? child.textContent : child?.textContent ?? ""
   ).join(""));
-  const frequencyLines = lines.filter(line => /^(At Will|\\d+\\/Day):/.test(line));
+  const frequencyLines = lines.filter(line => /^(At Will|\d+\/Day):/.test(line));
   assert.deepEqual(frequencyLines.map(line => line.split(":")[0]), [
     "At Will", "3/Day", "2/Day", "1/Day"
   ]);
