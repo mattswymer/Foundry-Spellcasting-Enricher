@@ -138,7 +138,7 @@ function compareFrequencies(a, b) {
   const rank = frequency => {
     const normalized = String(frequency).trim().toLowerCase().replaceAll("-", " ");
     if (normalized === "at will") return [0, 0, normalized];
-    const daily = normalized.match(/^(\\d+)\\s*\\/\\s*(day|dawn|dusk)$/);
+    const daily = normalized.match(/^(\d+)\s*\/\s*(day|dawn|dusk)$/);
     if (daily) return [1, -Number(daily[1]), daily[2]];
     return [2, 0, normalized];
   };
