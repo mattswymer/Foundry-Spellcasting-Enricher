@@ -2,7 +2,7 @@
   "id": "foundry-spellcasting-enricher",
   "title": "Spellcasting Enricher",
   "description": "Adds a [[/spellcasting]] text enricher that builds a live Monster Manual-style spellcasting block from an Actor's spell Items.",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "compatibility": {
     "minimum": 14,
     "verified": 14
