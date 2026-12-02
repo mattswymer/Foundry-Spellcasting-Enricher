@@ -193,15 +193,12 @@ async function appendSpellEntries(line, entries, suppressItemUses = false, showU
 }
 
 async function createSpellLink(spell, actor) {
-  const linkedCast = getLinkedCastActivityData(actor, spell)[0];
-  const activity = linkedCast?.activity;
-  const activityId = activity?.id ?? activity?._id;
-  const activityUuid = linkedCast?.ownerItem?.uuid && activityId
-    ? `${linkedCast.ownerItem.uuid}.Activity.${activityId}`
-    : null;
-  const targetUuid = activityUuid || spell.uuid;
-  const linkSyntax = `[[/item ${targetUuid}]]{${spell.name}}`;
-  const enriched = await TextEditor.enrichHTML(linkSyntax, { relativeTo: actor });
+  // Match the Actor spellbook: use the cached Spell Item itself, not the
+  // parent Cast activity. Item.use() selects the spell's usable activity and
+  // runs the same configuration/consumption workflow as clicking the sheet.
+  const linkSyntax = `[[/item ${spell.uuid}]]{${spell.name} }`.replace(" }", "}");
+  const textEditor = foundry.applications.ux.TextEditor.implementation;
+  const enriched = await textEditor.enrichHTML(linkSyntax, { relativeTo: actor });
   return document.createRange().createContextualFragment(enriched);
 }
 
