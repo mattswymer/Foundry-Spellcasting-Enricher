@@ -123,7 +123,8 @@ async function appendFrequencyGroups(section, spells, actor) {
     if (!groups.has(frequency)) groups.set(frequency, []);
     groups.get(frequency).push(spell);
   }
-  for (const [frequency, entries] of groups) {
+  const orderedGroups = [...groups].sort(([a], [b]) => compareFrequencies(a, b));
+  for (const [frequency, entries] of orderedGroups) {
     const line = document.createElement("p");
     const label = document.createElement("strong");
     label.textContent = `${frequency}: `;
@@ -131,6 +132,19 @@ async function appendFrequencyGroups(section, spells, actor) {
     await appendSpellEntries(line, entries, true, true, actor);
     section.append(line);
   }
+}
+
+function compareFrequencies(a, b) {
+  const rank = frequency => {
+    const normalized = String(frequency).trim().toLowerCase().replaceAll("-", " ");
+    if (normalized === "at will") return [0, 0, normalized];
+    const daily = normalized.match(/^(\\d+)\\s*\\/\\s*(day|dawn|dusk)$/);
+    if (daily) return [1, -Number(daily[1]), daily[2]];
+    return [2, 0, normalized];
+  };
+  const left = rank(a);
+  const right = rank(b);
+  return left[0] - right[0] || left[1] - right[1] || left[2].localeCompare(right[2]);
 }
 
 export function getSpellcastingProfile(actor, spell) {
