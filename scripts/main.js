@@ -196,7 +196,7 @@ async function createSpellLink(spell, actor) {
   // Match the Actor spellbook: use the cached Spell Item itself, not the
   // parent Cast activity. Item.use() selects the spell's usable activity and
   // runs the same configuration/consumption workflow as clicking the sheet.
-  const linkSyntax = `[[/item ${spell.uuid}]]{${spell.name} }`.replace(" }", "}");
+  const linkSyntax = `[[/item ${spell.uuid}]]{${spell.name}}`;
   const textEditor = foundry.applications.ux.TextEditor.implementation;
   const enriched = await textEditor.enrichHTML(linkSyntax, { relativeTo: actor });
   return document.createRange().createContextualFragment(enriched);
