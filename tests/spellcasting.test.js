@@ -268,6 +268,9 @@ globalThis.TextEditor = {
     return `<a class="content-link" data-uuid="${uuid}">${label}</a>`;
   }
 };
+globalThis.foundry = {
+  applications: { ux: { TextEditor: { implementation: globalThis.TextEditor } } }
+};
 globalThis.document = {
   createElement: tagName => new MockElement(tagName),
   createTextNode: text => ({ nodeType: "text", textContent: text }),
@@ -613,16 +616,16 @@ test("matches imported spell Items through dnd5e cachedFor when Cast UUIDs still
 });
 
 
-test("creates a native item link targeting the linked Cast activity", async () => {
+test("creates a native Item link targeting the Actor spellbook Item, not its parent Cast activity", async () => {
   TextEditor.requestedLinks = [];
   const spell = {type:"spell",name:"Command",uuid:"Actor.nyUlZD97z4JLT9I0.Item.lJQczjBiQalLdp6C",flags:{dnd5e:{cachedFor:"Actor.source.Item.7oZE1ULKKG7iV0tD.Activity.KoDDQpxc6ZGY8MBG"}},system:{level:1,method:"spell",activities:[]}};
   const activity = {id:"KoDDQpxc6ZGY8MBG",type:"cast",spell:{uuid:"Actor.source.Item.command"},uses:{max:"3"}};
   const feature = {type:"feat",id:"7oZE1ULKKG7iV0tD",uuid:"Actor.nyUlZD97z4JLT9I0.Item.7oZE1ULKKG7iV0tD",system:{activities:new Map([[activity.id,activity]])}};
   const actor = {name:"Test",uuid:"Actor.nyUlZD97z4JLT9I0",items:[spell,feature],system:{attributes:{prof:2},abilities:{int:{mod:0}},spells:{}}};
   const block = await renderSpellcastingBlock(actor);
-  assert.equal(TextEditor.requestedLinks[0].content,"[[/item Actor.nyUlZD97z4JLT9I0.Item.7oZE1ULKKG7iV0tD.Activity.KoDDQpxc6ZGY8MBG]]{Command}");
+  assert.equal(TextEditor.requestedLinks[0].content,"[[/item Actor.nyUlZD97z4JLT9I0.Item.lJQczjBiQalLdp6C]]{Command}");
   const link = collectElements(block, element => element.tagName === "a")[0];
-  assert.equal(link.dataset.uuid,"Actor.nyUlZD97z4JLT9I0.Item.7oZE1ULKKG7iV0tD.Activity.KoDDQpxc6ZGY8MBG");
+  assert.equal(link.dataset.uuid,spell.uuid);
   assert.equal(link.textContent,"Command");
 });
 
