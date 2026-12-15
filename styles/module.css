@@ -1,5 +1,5 @@
 .spellcasting-enricher {
-  margin: 0.5rem 0;
+  margin: 0 0 0.5rem;
 }
 
 .spellcasting-enricher p {
@@ -7,6 +7,7 @@
 }
 
 .spellcasting-enricher p:first-child {
+  margin-top: 0;
   margin-bottom: 0.5rem;
 }
 
