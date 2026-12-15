@@ -16,3 +16,7 @@
   cursor: pointer;
   text-decoration: underline;
 }
+
+.statblock-action[data-identifier="spellcasting"] > .spellcasting-enricher + p:empty {
+  display: none;
+}
