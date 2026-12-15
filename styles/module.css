@@ -23,10 +23,6 @@
   margin: 0;
 }
 
-.statblock-action[data-identifier="spellcasting"] > p:first-child::after {
-  content: ". ";
-}
-
 .statblock-action[data-identifier="spellcasting"] > .spellcasting-enricher,
 .statblock-action[data-identifier="spellcasting"] > .spellcasting-enricher > .spellcasting-enricher__profile {
   display: contents;
@@ -35,6 +31,10 @@
 .statblock-action[data-identifier="spellcasting"] > .spellcasting-enricher > .spellcasting-enricher__profile > p:first-child {
   display: inline;
   margin: 0;
+}
+
+.statblock-action[data-identifier="spellcasting"] > .spellcasting-enricher > .spellcasting-enricher__profile > p:first-child::before {
+  content: " ";
 }
 
 .statblock-action[data-identifier="spellcasting"] > .spellcasting-enricher + p:empty {
