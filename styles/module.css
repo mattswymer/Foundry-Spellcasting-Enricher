@@ -17,26 +17,32 @@
   text-decoration: underline;
 }
 
-/* Join the generated introduction to Foundry's existing Spellcasting heading. */
-.statblock-action[data-identifier="spellcasting"] > p:first-child {
+/* Join the generated introduction to Foundry's existing Spellcasting headings. */
+.statblock-action[data-identifier="spellcasting"] > p:first-child,
+.statblock-action[data-identifier="innate-spellcasting"] > p:first-child {
   display: inline;
   margin: 0;
 }
 
 .statblock-action[data-identifier="spellcasting"] > .spellcasting-enricher,
-.statblock-action[data-identifier="spellcasting"] > .spellcasting-enricher > .spellcasting-enricher__profile {
+.statblock-action[data-identifier="spellcasting"] > .spellcasting-enricher > .spellcasting-enricher__profile,
+.statblock-action[data-identifier="innate-spellcasting"] > .spellcasting-enricher,
+.statblock-action[data-identifier="innate-spellcasting"] > .spellcasting-enricher > .spellcasting-enricher__profile {
   display: contents;
 }
 
-.statblock-action[data-identifier="spellcasting"] > .spellcasting-enricher > .spellcasting-enricher__profile > p:first-child {
+.statblock-action[data-identifier="spellcasting"] > .spellcasting-enricher > .spellcasting-enricher__profile > p:first-child,
+.statblock-action[data-identifier="innate-spellcasting"] > .spellcasting-enricher > .spellcasting-enricher__profile > p:first-child {
   display: inline;
   margin: 0;
 }
 
-.statblock-action[data-identifier="spellcasting"] > .spellcasting-enricher > .spellcasting-enricher__profile > p:first-child::before {
+.statblock-action[data-identifier="spellcasting"] > .spellcasting-enricher > .spellcasting-enricher__profile > p:first-child::before,
+.statblock-action[data-identifier="innate-spellcasting"] > .spellcasting-enricher > .spellcasting-enricher__profile > p:first-child::before {
   content: " ";
 }
 
-.statblock-action[data-identifier="spellcasting"] > .spellcasting-enricher + p:empty {
+.statblock-action[data-identifier="spellcasting"] > .spellcasting-enricher + p:empty,
+.statblock-action[data-identifier="innate-spellcasting"] > .spellcasting-enricher + p:empty {
   display: none;
 }
